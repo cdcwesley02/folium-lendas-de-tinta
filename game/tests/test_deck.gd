@@ -26,6 +26,31 @@ func test_carousel_wraps_both_ways() -> void:
 	_runner.assert_eq(deck.top(), cards[0], "Avança do último ao primeiro")
 
 
+func test_peek_reads_neighbors_without_rotating() -> void:
+	var cards: Array[CardScript] = _make_cards(3)
+	var deck: DeckScript = DeckScript.new(cards, CARDS_LOST, MIN_CARDS)
+	_runner.assert_eq(deck.peek_prev(), cards[2], "Vizinha anterior dá a volta")
+	_runner.assert_eq(deck.peek_next(), cards[1], "Vizinha seguinte")
+	_runner.assert_eq(deck.top(), cards[0], "Consultar vizinhas preserva o topo")
+	_runner.assert_eq(deck.size(), 3, "Consultar vizinhas preserva a contagem")
+
+	deck.prev()
+	_runner.assert_eq(deck.peek_prev(), cards[1], "Vizinha anterior após girar")
+	_runner.assert_eq(deck.peek_next(), cards[0], "Vizinha seguinte dá a volta")
+	_runner.assert_eq(deck.use_top(), cards[2], "Consultar vizinhas preserva a ordem")
+	_runner.assert_eq(deck.size(), 2, "A contagem diminui ao usar a carta")
+
+
+func test_peek_has_no_neighbor_with_at_most_one_card() -> void:
+	var deck: DeckScript = DeckScript.new(_make_cards(1), CARDS_LOST, MIN_CARDS)
+	_runner.assert_eq(deck.peek_prev(), null, "Carta única não se repete na lateral anterior")
+	_runner.assert_eq(deck.peek_next(), null, "Carta única não se repete na lateral seguinte")
+	deck.use_top()
+	_runner.assert_eq(deck.peek_prev(), null, "Deck vazio não tem carta anterior")
+	_runner.assert_eq(deck.peek_next(), null, "Deck vazio não tem carta seguinte")
+	_runner.assert_eq(deck.size(), 0, "Deck vazio tem zero cartas")
+
+
 func test_using_all_cards_leaves_empty_slot() -> void:
 	var cards: Array[CardScript] = _make_cards(2)
 	var deck: DeckScript = DeckScript.new(cards, CARDS_LOST, MIN_CARDS)

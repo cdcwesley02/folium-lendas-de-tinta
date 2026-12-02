@@ -9,6 +9,10 @@ var reload_hold_seconds: float
 var _held_seconds: float = 0.0
 
 
+func reload_progress() -> float:
+	return _held_seconds / reload_hold_seconds if reload_hold_seconds > 0.0 else 0.0
+
+
 func step(delta: float, arena: Rect2, can_move: bool, can_play: bool) -> CardScript:
 	if not can_move:
 		_held_seconds = 0.0

@@ -24,6 +24,18 @@ func top() -> CardScript:
 	return null if is_empty_slot() else _cards.front()
 
 
+func peek_prev() -> CardScript:
+	return _cards.back() if size() > 1 else null
+
+
+func peek_next() -> CardScript:
+	return _cards[1] if size() > 1 else null
+
+
+func size() -> int:
+	return _cards.size()
+
+
 func is_empty_slot() -> bool:
 	return _cards.is_empty()
 
