@@ -10,13 +10,17 @@ const EnemyScript = preload("res://scripts/battle/enemy.gd")
 const EnemyAIScript = preload("res://scripts/battle/enemy_ai.gd")
 const HUDScript = preload("res://scripts/ui/hud.gd")
 const HUDScene: PackedScene = preload("res://scenes/battle/hud.tscn")
+const STUN_TINT: Color = Color(0.85, 0.5, 1.0)
 
 @export var attack_reach: float = 110.0
 
 @onready var _player: PlayerScript = $Player
 @onready var _enemy: EnemyScript = $Enemy
+@onready var _player_shape: Polygon2D = $Player/Shape
 @onready var _player_card: Label = $Player/Card
 @onready var _enemy_card: Label = $Enemy/Card
+@onready var _player_card_offset: Vector2 = _player_card.position
+@onready var _enemy_card_offset: Vector2 = _enemy_card.position
 @onready var _hud_layer: CanvasLayer = $HUD
 @onready var _result: ColorRect = $HUD/Result
 @onready var _result_title: Label = $HUD/Result/Title
@@ -92,14 +96,16 @@ func _physics_process(delta: float) -> void:
 
 	var arena: Rect2 = get_viewport_rect().grow(-EnemyScript.BODY_RADIUS)
 	var player_card: CardScript = _player.step(
-		delta, arena, not _player_state.is_stunned(), _player_state.can_play()
+		delta, arena, _player_state.stun, _player_state.can_play()
 	)
 	_player_state.play(player_card, _enemy_state, _card_seconds, _stun_seconds)
 
 	var enemy_card: CardScript = _enemy.step(
-		delta, _player.position, not _enemy_state.is_stunned(), _enemy_state.can_play()
+		delta, _player.position, _enemy_state.stun, _enemy_state.can_play()
 	)
 	_enemy_state.play(enemy_card, _player_state, _card_seconds, _stun_seconds)
+	if _player_state.is_stunned():
+		_player.cancel_reload()
 	_update_view()
 
 
@@ -107,10 +113,22 @@ func _update_view() -> void:
 	var reload_progress: float = 0.0 if _result.visible else _player.reload_progress()
 	_hud.show_deck(_player.deck, reload_progress)
 	_hud.show_hp(_player_state.hp, _enemy_state.hp, _enemy.get_global_transform_with_canvas().origin)
+	_player_shape.self_modulate = STUN_TINT if _player_state.is_stunned() else Color.WHITE
+	_enemy.self_modulate = STUN_TINT if _enemy_state.is_stunned() else Color.WHITE
 	_player_card.text = _airborne_text(_player_state)
 	_enemy_card.text = _airborne_text(_enemy_state)
 	if _enemy_card.text.is_empty() and _enemy.ai.is_reloading:
 		_enemy_card.text = "Recarga"
+	_position_card_label(_player_card, _player.position, _player_card_offset)
+	_position_card_label(_enemy_card, _enemy.position, _enemy_card_offset)
+
+
+func _position_card_label(label: Label, actor_position: Vector2, offset: Vector2) -> void:
+	var viewport: Rect2 = get_viewport_rect()
+	var label_position: Vector2 = actor_position + offset
+	if label_position.y < viewport.position.y:
+		label_position.y = actor_position.y + EnemyScript.BODY_RADIUS
+	label.position = label_position.clamp(viewport.position, viewport.end - label.size) - actor_position
 
 
 func _airborne_text(fighter: FighterScript) -> String:

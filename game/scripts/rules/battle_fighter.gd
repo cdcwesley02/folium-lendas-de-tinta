@@ -3,11 +3,12 @@ extends RefCounted
 
 const CardScript = preload("res://scripts/rules/card.gd")
 const ClashScript = preload("res://scripts/rules/clash.gd")
+const StunScript = preload("res://scripts/rules/stun.gd")
 
 var hp: float
 var airborne_card: CardScript
+var stun: StunScript = StunScript.new()
 var _air_time: float = 0.0
-var _stun_time: float = 0.0
 
 
 func _init(starting_hp: float) -> void:
@@ -15,7 +16,7 @@ func _init(starting_hp: float) -> void:
 
 
 func is_stunned() -> bool:
-	return _stun_time > 0.0
+	return stun.is_stunned()
 
 
 func can_play() -> bool:
@@ -34,17 +35,17 @@ func play(card: CardScript, opponent: BattleFighter, card_seconds: float, stun_s
 	match ClashScript.resolve([opponent.airborne_card], [card]):
 		ClashScript.INCOMING_WINS:
 			opponent._cancel_card()
-			opponent._stun_time = stun_seconds
+			opponent.stun.apply(stun_seconds)
 		ClashScript.ACTIVE_WINS:
 			_cancel_card()
-			_stun_time = stun_seconds
+			stun.apply(stun_seconds)
 		ClashScript.NEGATE:
 			_cancel_card()
 			opponent._cancel_card()
 
 
 func advance(delta: float, opponent: BattleFighter, in_reach: bool, damage_multiplier: float) -> void:
-	_stun_time = maxf(_stun_time - delta, 0.0)
+	stun.tick(delta)
 	if airborne_card == null:
 		return
 

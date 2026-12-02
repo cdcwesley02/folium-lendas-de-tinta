@@ -2,6 +2,7 @@ extends Node2D
 
 const CardScript = preload("res://scripts/rules/card.gd")
 const DeckScript = preload("res://scripts/rules/deck.gd")
+const StunScript = preload("res://scripts/rules/stun.gd")
 
 var deck: DeckScript
 var move_speed: float
@@ -13,9 +14,12 @@ func reload_progress() -> float:
 	return _held_seconds / reload_hold_seconds if reload_hold_seconds > 0.0 else 0.0
 
 
-func step(delta: float, arena: Rect2, can_move: bool, can_play: bool) -> CardScript:
-	if not can_move:
-		_held_seconds = 0.0
+func cancel_reload() -> void:
+	_held_seconds = 0.0
+
+
+func step(delta: float, arena: Rect2, stun: StunScript, can_play: bool) -> CardScript:
+	if stun.is_stunned():
 		return null
 
 	var direction: Vector2 = Input.get_vector("move_left", "move_right", "move_up", "move_down")

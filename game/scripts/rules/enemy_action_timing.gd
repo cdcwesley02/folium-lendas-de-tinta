@@ -19,7 +19,11 @@ func _init(rng: RandomNumberGenerator, pause_min: float, pause_max: float, reloa
 	_wait_for_next_card()
 
 
-func advance(delta: float, deck_empty: bool, can_play: bool) -> Action:
+func advance(delta: float, deck_empty: bool, can_play: bool, stunned: bool = false) -> Action:
+	if stunned:
+		is_reloading = false
+		return Action.WAIT
+
 	if deck_empty and not is_reloading:
 		is_reloading = true
 		_remaining = _reload_seconds
