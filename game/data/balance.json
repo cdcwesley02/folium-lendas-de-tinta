@@ -1,0 +1,84 @@
+{
+  "_nota": "Valores de teste [P]. Fonte de design: cofre gdd/valores-teste.md. Mudar só por tarefa do Planejador.",
+  "player": {
+    "hp_start": 80,
+    "hp_per_level": 15,
+    "card_points_start": 120,
+    "card_points_per_level": 10
+  },
+  "cards": {
+    "zero_cost": 10
+  },
+  "level": {
+    "xp_first": 100,
+    "xp_step": 50,
+    "full_heal_on_level_up": true
+  },
+  "xp": {
+    "common": 20,
+    "boss": 150
+  },
+  "damage": {
+    "single_multiplier": 1,
+    "combo_multiplier": 2,
+    "triple_bonus": 1.5,
+    "vacuum": 18
+  },
+  "timing": {
+    "card_seconds": 0.4,
+    "combo_seconds": 1.2,
+    "stun_seconds": 0.8
+  },
+  "reload": {
+    "hold_seconds": 1.5,
+    "cards_lost": 2,
+    "min_cards": 5
+  },
+  "combos": {
+    "folium": [1, 9],
+    "atramentum": [10, 20],
+    "tempestas": [21, 26],
+    "finis": [27, 27],
+    "vacuum": [0, 0]
+  },
+  "enemy": {
+    "common": {
+      "hp": 30,
+      "deck_min": 6,
+      "deck_max": 10,
+      "number_min": 0,
+      "number_max": 6,
+      "pause_min": 1.0,
+      "pause_max": 2.0
+    },
+    "curupira": {
+      "hp": 300,
+      "deck_size": 12,
+      "number_min": 3,
+      "number_max": 9,
+      "combo_every_seconds": 10.0
+    }
+  },
+  "ink": {
+    "common_min": 3,
+    "common_max": 5,
+    "boss": 30,
+    "lost_on_death": 0.5
+  },
+  "dp": {
+    "box_min": 5,
+    "box_max": 10,
+    "chest_red_min": 50,
+    "chest_red_max": 100
+  },
+  "chest": {
+    "green_heal": 30
+  },
+  "shop": {
+    "card_price": 50
+  },
+  "starting_deck": {
+    "0": 3, "1": 2, "2": 1, "3": 3, "4": 1,
+    "5": 4, "6": 1, "7": 3, "8": 1, "9": 1
+  }
+}

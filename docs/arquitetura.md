@@ -1,0 +1,40 @@
+# Arquitetura
+
+## Engine e comando
+- Godot 4.7.2, GDScript **tipado**. PC (Windows) primeiro.
+- Pasta do Godot: `C:\Program Files\Godot_v4.7.2`. Use o executável console `Godot_v4.7.2-stable_win64_console.exe` (confirmado).
+- Rodar testes (PowerShell, na raiz do repositório):
+  `& "C:\Program Files\Godot_v4.7.2\Godot_v4.7.2-stable_win64_console.exe" --headless --path game -s res://tests/run_tests.gd`
+  Sai com código 0 se tudo passou; imprime só as falhas e o total.
+
+## Pastas (`game/` é a raiz do projeto Godot)
+```
+game/
+  project.godot
+  data/balance.json        números de balanceamento (fonte única no código)
+  scripts/rules/           regras PURAS: sem Node, sem cena, sem input (extends RefCounted)
+  scripts/battle/          nós da batalha: jogador, inimigo, IA, controle da arena
+  scripts/ui/              HUD e menus; só escutam sinais
+  scenes/                  .tscn
+  tests/run_tests.gd       runner próprio (extends SceneTree)
+  tests/test_*.gd          um arquivo por script de regras
+```
+
+## Padrões
+- **Regras puras primeiro.** Toda regra do jogo (choque, deck, recarga, combos, dano) vive em `scripts/rules/` e é testada sem abrir cena. Os nós só chamam essas classes. Isso deixa o código pequeno para revisar.
+- Nenhum número de balanceamento fixo no código: ler de `Balance` (`scripts/rules/balance.gd`, carrega `data/balance.json`). Regras puras recebem os valores por parâmetro/construtor para os testes não dependerem do arquivo.
+- `class_name` em cada script de regra; nomes de classes e campos seguem o glossário: `Card`, `Deck`, `Clash`, `Combo`, `Balance`.
+- snake_case para funções e variáveis; PascalCase para classes; sinais no passado (`card_broken`, `reload_finished`).
+- Input só pelo Input Map com ações nomeadas: `move_left/right/up/down`, `attack`, `store_card`, `deck_prev`, `deck_next`.
+- UI não altera estado do jogo; reage a sinais.
+- Sem addons externos por enquanto.
+
+## Testes
+- Cada arquivo `tests/test_x.gd` estende `RefCounted` e tem funções `test_*()` que retornam nada e usam os helpers do runner: `assert_eq(a, b, msg)`, `assert_true(cond, msg)`.
+- O runner acha sozinho todos os `test_*.gd` em `res://tests/`.
+
+## Git
+- Executor e Revisor rodam no Codex, cujo sandbox bloqueia escrita em `.git`: **eles não fazem commit**.
+- O `.git` pertence ao usuário do Wesley. No Codex, use git só para ler e sempre com a exceção: `git -c safe.directory=* status` e `git -c safe.directory=* diff` (arquivos novos: os listados no cartão).
+- Ao receber "aprovado", o **Planejador** (Claude Code) faz `git add -A` e o commit `T-00X: <título do cartão>`. Cada commit = uma tarefa aprovada.
+- Se ainda não houver repositório, o Planejador roda `git init` antes do primeiro commit.
