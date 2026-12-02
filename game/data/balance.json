@@ -2,6 +2,7 @@
   "_nota": "Valores de teste [P]. Fonte de design: cofre gdd/valores-teste.md. Mudar só por tarefa do Planejador.",
   "player": {
     "hp_start": 80,
+    "move_speed": 280,
     "hp_per_level": 15,
     "card_points_start": 120,
     "card_points_per_level": 10
@@ -49,7 +50,8 @@
       "number_min": 0,
       "number_max": 6,
       "pause_min": 1.0,
-      "pause_max": 2.0
+      "pause_max": 2.0,
+      "move_speed": 170
     },
     "curupira": {
       "hp": 300,
