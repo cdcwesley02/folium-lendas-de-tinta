@@ -6,6 +6,7 @@ const ComboScript = preload("res://scripts/rules/combo.gd")
 const CardSlotsScript = preload("res://scripts/rules/card_slots.gd")
 const COMBO_CARD_GAP: float = 8.0
 const TRIPLE_COLOR: Color = Color(1.0, 0.87, 0.4)
+const DISCOVERY_NOTICE_SECONDS: float = 1.5
 
 @onready var _previous: ColorRect = $Carousel/Previous
 @onready var _previous_number: Label = $Carousel/Previous/Number
@@ -28,11 +29,19 @@ const TRIPLE_COLOR: Color = Color(1.0, 0.87, 0.4)
 @onready var _combo_airborne: Control = $ComboAirborne
 @onready var _combo_cards: Array[ColorRect] = [$ComboAirborne/First, $ComboAirborne/Second, $ComboAirborne/Third]
 @onready var _combo_title: Label = $ComboAirborne/Title
+@onready var _discovery_notice: Label = $DiscoveryNotice
+@onready var _discovery_timer: Timer = $DiscoveryTimer
 
 
 func set_max_hp(player_hp: float, enemy_hp: float) -> void:
 	_player_bar.max_value = player_hp
 	_enemy_bar.max_value = enemy_hp
+
+
+func show_discovery(combo_name: String) -> void:
+	_discovery_notice.text = "Combo descoberto!\n%s" % combo_name
+	_discovery_notice.show()
+	_discovery_timer.start(DISCOVERY_NOTICE_SECONDS)
 
 
 func show_deck(deck: DeckScript, reload_progress: float) -> void:

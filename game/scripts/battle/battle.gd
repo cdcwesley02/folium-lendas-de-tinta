@@ -6,6 +6,7 @@ const CardScript = preload("res://scripts/rules/card.gd")
 const ComboScript = preload("res://scripts/rules/combo.gd")
 const FighterScript = preload("res://scripts/rules/battle_fighter.gd")
 const DeckScript = preload("res://scripts/rules/deck.gd")
+const ProfileScript = preload("res://scripts/rules/profile.gd")
 const PlayerScript = preload("res://scripts/battle/player.gd")
 const EnemyScript = preload("res://scripts/battle/enemy.gd")
 const EnemyAIScript = preload("res://scripts/battle/enemy_ai.gd")
@@ -16,6 +17,9 @@ const STRIKE_DISTANCE: float = 50.0
 const STRIKE_SECONDS: float = 0.25
 const HIT_FLASH_SECONDS: float = 0.15
 const HIT_FLASH_COLOR: Color = Color(1.0, 0.19, 0.19)
+
+# A pendência acompanha o perfil compartilhado ao reiniciar a arena.
+static var _discovery_save_pending: bool = false
 
 @export var attack_reach: float = 110.0
 
@@ -32,6 +36,7 @@ const HIT_FLASH_COLOR: Color = Color(1.0, 0.19, 0.19)
 
 var _player_state: FighterScript
 var _enemy_state: FighterScript
+var _profile: ProfileScript
 var _hud: HUDScript
 var _card_seconds: float
 var _combo_seconds: float
@@ -68,8 +73,8 @@ func _ready() -> void:
 	var cards_lost: int = int(balance.get_value("reload.cards_lost"))
 	var min_cards: int = int(balance.get_value("reload.min_cards"))
 
-	var starting_counts: Dictionary = balance.get_value("starting_deck")
-	_player.deck = DeckScript.new(BattleDecksScript.starting(starting_counts), cards_lost, min_cards)
+	_profile = ProfileScript.shared()
+	_player.deck = DeckScript.new(BattleDecksScript.starting(_profile.deck), cards_lost, min_cards)
 	_player.move_speed = float(balance.get_value("player.move_speed"))
 	_player.reload_hold_seconds = hold_seconds
 
@@ -132,11 +137,23 @@ func _physics_process(delta: float) -> void:
 func _play_cards(attacker: FighterScript, target: FighterScript, cards: Array[CardScript]) -> void:
 	if cards.size() == 1:
 		attacker.play(cards[0], target, _card_seconds, _stun_seconds)
-	elif cards.size() == ComboScript.CARD_COUNT:
+	elif cards.size() == ComboScript.CARD_COUNT and attacker.can_play():
 		var combo: ComboScript.Result = ComboScript.evaluate(
 			cards, _combo_bands, _combo_multiplier, _triple_bonus, _vacuum_damage
 		)
 		attacker.play_combo(cards, combo, target, _combo_seconds, _stun_seconds)
+		if attacker == _player_state and _record_discovery(combo.name):
+			_hud.show_discovery(combo.name)
+
+
+func _record_discovery(combo_name: String) -> bool:
+	var is_new: bool = _profile.discover(combo_name.to_lower())
+	if is_new or _discovery_save_pending:
+		var save_error: Error = _profile.save()
+		_discovery_save_pending = save_error != OK
+		if _discovery_save_pending:
+			push_warning("Não foi possível gravar a descoberta no perfil: %s." % error_string(save_error))
+	return is_new
 
 
 func _animate_strike(
