@@ -41,7 +41,7 @@ Jogo de cartas em tempo real para PC (Godot 4, GDScript), no estilo de Kingdom H
 - **Inimigo também faz combos (25% das jogadas)** — para o inimigo disputar o centro da tela. Ver [T-010](tarefas/T-010.md).
 - **Perfil salvo em arquivo (coleção, deck, combos descobertos)** — para o deck e o caderno sobreviverem entre sessões. Ver [T-011](tarefas/T-011.md).
 - **"Combo descoberto!" registra ao jogar, não ao acertar** — para o aviso não depender de o golpe acertar. Ver [T-012](tarefas/T-012.md).
-- **XP só ao derrotar inimigo; inimigos andam no mapa e a batalha começa ao tocar no personagem; inimigos não renascem, então mais XP exige abrir novas portas com cartas de porta** — pedido do dono do projeto; cartão planejado [T-035](tarefas/T-035.md).
+- **XP só ao derrotar inimigo; inimigos andam no mapa e a batalha começa ao tocar no personagem; inimigos não renascem, então mais XP exige abrir novas portas com cartas de porta** — pedido do dono do projeto; cartão planejado [T-035](tarefas/T-035.md), que também faz o último inimigo de toda sala de Batalha soltar uma carta de porta.
 - **Caixas quebráveis podem soltar cartas de porta e de combate, além do DP** — ideia do dono do projeto; entra no cartão planejado [T-032](tarefas/T-032.md) (chances de teste: 25% e 15%).
 - **Todo personagem passa a ter o atributo Dano; a carta 0 causa dano** — o zero não dava dano. Dano da carta única = Dano base + número; subir de nível passa a oferecer +Dano; magias terão outro tipo de dano (só marcado por ora). Substitui a regra antiga de "sem atributo de dano". Ver [T-027](tarefas/T-027.md).
 - **Partida da Etapa 3 com 3 salas escolhidas** — para o Descanso poder ser usado antes de uma sala útil; valor de teste `run.chosen_rooms` = 3. Ver [T-023](tarefas/T-023.md).
