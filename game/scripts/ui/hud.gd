@@ -2,6 +2,47 @@ extends Control
 
 signal victory_xp_animation_finished
 
+
+class ComboNameReveal extends RefCounted:
+	var full_text: String = ""
+	var visible_text: String = ""
+	var elapsed: float = 0.0
+	var fading: bool = false
+	var fade_elapsed: float = 0.0
+
+	func begin(combo_name: String) -> void:
+		full_text = combo_name
+		visible_text = ""
+		elapsed = 0.0
+		fading = false
+		fade_elapsed = 0.0
+
+	func tick(delta: float, name_seconds: float, fade_seconds: float) -> bool:
+		if full_text.is_empty():
+			return true
+		if fading:
+			fade_elapsed += maxf(delta, 0.0)
+			return fade_elapsed >= fade_seconds
+		elapsed = minf(elapsed + maxf(delta, 0.0), name_seconds)
+		var progress: float = 1.0 if name_seconds <= 0.0 else elapsed / name_seconds
+		var letters: int = floori(float(full_text.length()) * progress)
+		visible_text = full_text.left(clampi(letters, 0, full_text.length()))
+		return false
+
+	func finish() -> void:
+		visible_text = full_text
+		fading = true
+		fade_elapsed = 0.0
+
+	func fade_progress(fade_seconds: float) -> float:
+		return 1.0 if fade_seconds <= 0.0 else clampf(fade_elapsed / fade_seconds, 0.0, 1.0)
+
+	func clear() -> void:
+		full_text = ""
+		visible_text = ""
+		fading = false
+
+
 const CardScript = preload("res://scripts/rules/card.gd")
 const DeckScript = preload("res://scripts/rules/deck.gd")
 const ComboScript = preload("res://scripts/rules/combo.gd")
@@ -44,6 +85,7 @@ var _victory_ink: Label
 var _enemy_combo_airborne: Control
 var _enemy_combo_cards: Array[ColorRect] = []
 var _enemy_combo_title: Label
+var _combo_name_effects: Array[Dictionary] = []
 
 
 func _ready() -> void:
@@ -61,6 +103,97 @@ func _ready() -> void:
 		_enemy_combo_airborne.get_node("Third"),
 	]
 	_enemy_combo_title = _enemy_combo_airborne.get_node("Title")
+
+
+func _process(delta: float) -> void:
+	for index: int in range(_combo_name_effects.size() - 1, -1, -1):
+		var effect: Dictionary = _combo_name_effects[index]
+		var reveal: ComboNameReveal = effect["reveal"]
+		var label: Label = effect["label"]
+		if reveal.tick(delta, float(effect["name_seconds"]), float(effect["fade_seconds"])):
+			label.queue_free()
+			_combo_name_effects.remove_at(index)
+			continue
+		label.text = reveal.visible_text
+		var modulate: Color = Color.WHITE
+		if bool(effect["is_triple"]):
+			var pulse: float = 0.5 + 0.5 * sin(float(effect["pulse_time"]) * TAU * 2.0)
+			var ink_color: Color = effect["ink_color"]
+			label.add_theme_color_override("font_color", triple_name_color(ink_color, pulse))
+			effect["pulse_time"] = float(effect["pulse_time"]) + delta
+		if reveal.fading:
+			modulate.a = 1.0 - reveal.fade_progress(float(effect["fade_seconds"]))
+		label.modulate = modulate
+
+
+func show_combo_name(
+	combo_name: String, is_triple: bool, ink_color: Color, actor_position: Vector2,
+	from_enemy: bool, name_seconds: float, fade_seconds: float
+) -> void:
+	cancel_combo_name(from_enemy)
+	var label: Label = Label.new()
+	label.name = "EnemyComboName" if from_enemy else "PlayerComboName"
+	label.size = Vector2(300.0, 58.0)
+	label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	label.add_theme_font_size_override("font_size", 34)
+	label.add_theme_color_override("font_color", ink_color)
+	label.add_theme_color_override("font_outline_color", Color("#edf0fa"))
+	label.add_theme_constant_override("outline_size", 2)
+	label.z_index = 10
+	label.set_anchors_and_offsets_preset(Control.PRESET_TOP_LEFT)
+	label.position = (actor_position + Vector2(-150.0, -108.0)).clamp(Vector2(8.0, 8.0), size - label.size - Vector2(8.0, 8.0))
+	add_child(label)
+	var reveal: ComboNameReveal = ComboNameReveal.new()
+	reveal.begin(combo_name)
+	_combo_name_effects.append({
+		"label": label,
+		"reveal": reveal,
+		"is_triple": is_triple,
+		"ink_color": ink_color,
+		"from_enemy": from_enemy,
+		"name_seconds": name_seconds,
+		"fade_seconds": fade_seconds,
+		"pulse_time": 0.0,
+	})
+
+
+func finish_combo_name(from_enemy: bool) -> void:
+	for effect: Dictionary in _combo_name_effects:
+		if bool(effect["from_enemy"]) == from_enemy:
+			(effect["reveal"] as ComboNameReveal).finish()
+
+
+func cancel_combo_name(from_enemy: bool) -> void:
+	for index: int in range(_combo_name_effects.size() - 1, -1, -1):
+		var effect: Dictionary = _combo_name_effects[index]
+		if bool(effect["from_enemy"]) != from_enemy:
+			continue
+		(effect["reveal"] as ComboNameReveal).clear()
+		(effect["label"] as Label).queue_free()
+		_combo_name_effects.remove_at(index)
+
+
+func clear_combo_names() -> void:
+	for effect: Dictionary in _combo_name_effects:
+		(effect["reveal"] as ComboNameReveal).clear()
+		(effect["label"] as Label).queue_free()
+	_combo_name_effects.clear()
+
+
+func combo_name_count() -> int:
+	return _combo_name_effects.size()
+
+
+func combo_name_fading(from_enemy: bool) -> bool:
+	for effect: Dictionary in _combo_name_effects:
+		if bool(effect["from_enemy"]) == from_enemy:
+			return (effect["reveal"] as ComboNameReveal).fading
+	return false
+
+
+static func triple_name_color(ink_color: Color, pulse: float) -> Color:
+	return ink_color.lerp(Color.WHITE, 0.3 + 0.5 * clampf(pulse, 0.0, 1.0))
 
 
 func show_victory_ink(amount: int) -> void:

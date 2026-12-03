@@ -92,6 +92,8 @@ var _card_seconds: float
 var _card_linger_seconds: float
 var _combo_seconds: float
 var _stun_seconds: float
+var _pen_name_seconds: float
+var _pen_name_fade_seconds: float
 var _damage_multiplier: float
 var _combo_bands: Dictionary
 var _combo_multiplier: float
@@ -105,6 +107,8 @@ var _victory_xp_awarded: bool = false
 var _victory_animation_active: bool = false
 var _awaiting_attack_release: bool = false
 var _pen_visual: PenVisualScript
+var _player_actor_node: Node2D
+var _enemy_actor_node: Node2D
 
 
 func configure_enemy(
@@ -123,6 +127,8 @@ func configure_enemy(
 
 
 func _ready() -> void:
+	_player_actor_node = _player
+	_enemy_actor_node = _enemy
 	var balance: BalanceScript = BalanceScript.new()
 	var rng: RandomNumberGenerator = RandomNumberGenerator.new()
 	rng.randomize()
@@ -181,10 +187,14 @@ func _ready() -> void:
 	_hud_layer.add_child(_hud)
 	_hud_layer.move_child(_hud, 0)
 	_player_state.card_broken.connect(_on_player_card_broken)
+	_player_state.card_broken.connect(_on_combo_card_broken.bind(false))
+	_enemy_state.card_broken.connect(_on_combo_card_broken.bind(true))
 	_pen_visual = PenVisualScript.new()
 	_pen_visual.configure(balance, STRIKE_SECONDS)
 	_pen_visual.z_index = 2
 	add_child(_pen_visual)
+	_pen_name_seconds = float(balance.get_value("pen.name_seconds"))
+	_pen_name_fade_seconds = float(balance.get_value("pen.name_fade_seconds"))
 	_hud.victory_xp_animation_finished.connect(_on_victory_xp_animation_finished)
 	_hud.set_max_hp(player_max_hp, enemy_hp)
 	_hud.set_enemy_name(str(enemy_setup["name"]))
@@ -214,6 +224,7 @@ func _physics_process(delta: float) -> void:
 	_enemy_state.advance(delta, _player_state, in_reach, _damage_multiplier)
 	if _enemy_state.hp == 0.0 or _player_state.hp == 0.0:
 		var victory: bool = _enemy_state.hp == 0.0
+		_hud.clear_combo_names()
 		if not victory and return_scene_path == EXPLORE_SCENE:
 			ExploreRunScript.register_defeat()
 		_result_title.text = "Vitória" if victory else "Derrota"
@@ -243,17 +254,36 @@ func _process(_delta: float) -> void:
 
 
 func _play_cards(attacker: FighterScript, target: FighterScript, cards: Array[CardScript]) -> void:
+	var attacker_cards_before: Array[CardScript] = attacker.airborne_cards.duplicate()
+	var target_cards_before: Array[CardScript] = target.airborne_cards.duplicate()
 	if cards.size() == 1 and cards[0] != null and attacker.can_play():
 		_cancel_linger_for(attacker)
 		attacker.play(cards[0], target, _card_seconds, _stun_seconds)
+		_clear_cancelled_combo_names(attacker, target, cards, attacker_cards_before, target_cards_before)
 	elif cards.size() == ComboScript.CARD_COUNT and attacker.can_play():
 		_cancel_linger_for(attacker)
 		var combo: ComboScript.Result = ComboScript.evaluate(
 			cards, _combo_bands, _combo_multiplier, _triple_bonus, _vacuum_damage
 		)
+		var attacker_node: Node2D = _enemy_actor_node if attacker == _enemy_state else _player_actor_node
+		_hud.show_combo_name(
+			combo.name, combo.is_triple, _pen_visual.ink_color, attacker_node.position,
+			attacker == _enemy_state, _pen_name_seconds, _pen_name_fade_seconds
+		)
 		attacker.play_combo(cards, combo, target, _combo_seconds, _stun_seconds)
+		_clear_cancelled_combo_names(attacker, target, cards, attacker_cards_before, target_cards_before)
 		if attacker == _player_state and return_scene_path != EXPLORE_SCENE and _record_discovery(combo.name):
 			_hud.show_discovery(combo.name)
+
+
+func _clear_cancelled_combo_names(
+	attacker: FighterScript, target: FighterScript, launched_cards: Array[CardScript],
+	attacker_cards_before: Array[CardScript], target_cards_before: Array[CardScript]
+) -> void:
+	if launched_cards.size() == ComboScript.CARD_COUNT and attacker_cards_before.is_empty() and attacker.airborne_cards.is_empty():
+		_hud.cancel_combo_name(attacker == _enemy_state)
+	if target_cards_before.size() == ComboScript.CARD_COUNT and target.airborne_cards.is_empty():
+		_hud.cancel_combo_name(target == _enemy_state)
 
 
 func _start_card_linger(
@@ -265,6 +295,7 @@ func _start_card_linger(
 		combo = ComboScript.evaluate(
 			cards, _combo_bands, _combo_multiplier, _triple_bonus, _vacuum_damage
 		)
+		_hud.finish_combo_name(not from_player)
 	if from_player:
 		_player_linger_combo = combo
 	else:
@@ -367,8 +398,14 @@ func _animate_strike(
 	var direction: Vector2 = attacker.position.direction_to(target.position)
 	if direction == Vector2.ZERO:
 		direction = Vector2.RIGHT if attacker == _player else Vector2.LEFT
-	if attacker == _player and _cards.size() == 1 and is_instance_valid(_pen_visual):
-		_pen_visual.strike(direction)
+	if attacker == _player and is_instance_valid(_pen_visual):
+		if _cards.size() == 1:
+			_pen_visual.strike(direction)
+		elif _cards.size() == ComboScript.CARD_COUNT:
+			var combo: ComboScript.Result = ComboScript.evaluate(
+				_cards, _combo_bands, _combo_multiplier, _triple_bonus, _vacuum_damage
+			)
+			_pen_visual.combo_strike(direction, combo.name, combo.is_triple)
 
 	var previous_strike: Tween = _strike_tweens.get(attacker_body)
 	if previous_strike != null:
@@ -392,6 +429,11 @@ func _animate_strike(
 func _on_player_card_broken(cards: Array[CardScript], progress: float) -> void:
 	if is_instance_valid(_hud) and cards.size() == 1:
 		_hud.smear_broken_card(cards[0], progress)
+
+
+func _on_combo_card_broken(cards: Array[CardScript], _progress: float, from_enemy: bool) -> void:
+	if is_instance_valid(_hud) and cards.size() == ComboScript.CARD_COUNT:
+		_hud.cancel_combo_name(from_enemy)
 
 
 func _update_view() -> void:
