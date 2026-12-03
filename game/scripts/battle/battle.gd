@@ -291,6 +291,8 @@ func _award_victory_xp() -> void:
 	var ink_amount: int = InkScript.drop(ink_rng, balance, ExploreRunScript.active and ExploreRunScript.boss_room)
 	_profile.ink_wallet += ink_amount
 	var award: Dictionary = LevelingScript.award_xp(_profile, amount, balance)
+	if ExploreRunScript.active and return_scene_path == EXPLORE_SCENE:
+		ExploreRunScript.record_battle_rewards(amount, ink_amount)
 	var save_error: Error = _profile.save()
 	if save_error != OK:
 		push_warning("Não foi possível gravar a experiência: %s." % error_string(save_error))

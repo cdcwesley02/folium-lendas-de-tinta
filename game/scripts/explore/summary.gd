@@ -25,6 +25,14 @@ static func final_hp_text(current_hp: float, max_hp: float) -> String:
 	return "Vida final: %s / %s" % [_hp_amount(current_hp), _hp_amount(max_hp)]
 
 
+static func gains_text(xp: int, ink: int, dp: int, cards: Array[String]) -> String:
+	var card_names: PackedStringArray = []
+	for card: String in cards:
+		card_names.append(card)
+	var card_text: String = "Nenhuma" if card_names.is_empty() else ", ".join(card_names)
+	return "Ganhos: %d XP, %d Tinta, %d DP\nCartas: %s" % [xp, ink, dp, card_text]
+
+
 static func _hp_amount(value: float) -> String:
 	return str(int(value)) if value == floorf(value) else str(value)
 
@@ -32,7 +40,9 @@ static func _hp_amount(value: float) -> String:
 func _ready() -> void:
 	_title.text = title_for_run(ExploreRunScript.boss_defeated)
 	_route.text = "Rota: %s" % ExploreRunScript.route_name
-	_reward.text = "Recompensa: %d" % ExploreRunScript.reward_points
+	_reward.text = gains_text(
+		ExploreRunScript.run_xp, ExploreRunScript.run_ink, ExploreRunScript.run_dp, ExploreRunScript.run_cards
+	)
 	_rooms.text = "Salas concluídas: %d" % ExploreRunScript.rooms_completed
 	_defeats.text = "Derrotas nesta partida: %d" % ExploreRunScript.defeats
 	var balance: BalanceScript = BalanceScript.new()

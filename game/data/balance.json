@@ -48,10 +48,7 @@
     "start_door_card": "batalha",
     "first_room_enemies": 2,
     "chosen_rooms": 3,
-    "chosen_room_enemies": 1,
-    "reward_treasure": 30,
-    "reward_battle": 60,
-    "reward_boss": 150
+    "chosen_room_enemies": 1
   },
   "rest": {
     "heal_ratio": 0.5
@@ -108,7 +105,20 @@
     "chest_red_max": 100
   },
   "chest": {
-    "green_heal": 30
+    "green_heal": 30,
+    "red_weight": 40,
+    "green_weight": 40,
+    "yellow_weight": 20,
+    "combat_card_min": 1,
+    "combat_card_max": 6
+  },
+  "box": {
+    "door_card_chance": 0.25,
+    "combat_card_chance": 0.15,
+    "min_per_room": 1,
+    "max_per_room": 2,
+    "combat_card_min": 1,
+    "combat_card_max": 6
   },
   "shop": {
     "card_price": 50

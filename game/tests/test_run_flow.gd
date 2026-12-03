@@ -32,7 +32,6 @@ func test_four_room_reward_combinations_finish_at_summary() -> void:
 		[DoorCardScript.RoomType.BATTLE, DoorCardScript.RoomType.BATTLE, DoorCardScript.RoomType.TREASURE],
 		[DoorCardScript.RoomType.BATTLE, DoorCardScript.RoomType.BATTLE, DoorCardScript.RoomType.BATTLE],
 	]
-	var expected_rewards: Array[int] = [300, 330, 330, 360, 330, 360, 360, 390]
 	for index: int in range(combinations.size()):
 		var balance: BalanceScript = BalanceScript.new()
 		ExploreRunScript.start(balance)
@@ -50,9 +49,20 @@ func test_four_room_reward_combinations_finish_at_summary() -> void:
 		_runner.assert_eq(ExploreRunScript.enemy_total, 1, "Sala do chefe tem um inimigo")
 		ExploreRunScript.begin_battle(0)
 		ExploreRunScript.finish_battle(true, 80.0)
-		_runner.assert_eq(ExploreRunScript.reward_points, expected_rewards[index], "Soma inclui a recompensa do chefe")
 		_runner.assert_eq(ExploreRunScript.rooms_completed, 5, "Resumo conta o chefe")
 		_runner.assert_true(ExploreRunScript.reward_complete, "Vitoria do chefe encerra a partida")
+
+
+func test_run_summary_lists_actual_gains() -> void:
+	ExploreRunScript.start(BalanceScript.new())
+	ExploreRunScript.record_battle_rewards(40, 8)
+	ExploreRunScript.run_dp = 17
+	ExploreRunScript.run_cards = ["Porta Tesouro", "Combate 4"]
+	_runner.assert_eq(
+		SummaryScript.gains_text(ExploreRunScript.run_xp, ExploreRunScript.run_ink, ExploreRunScript.run_dp, ExploreRunScript.run_cards),
+		"Ganhos: 40 XP, 8 Tinta, 17 DP\nCartas: Porta Tesouro, Combate 4",
+		"Resumo lista ganhos e cartas reais"
+	)
 
 
 func test_treasure_drops_exit_card_and_cancel_keeps_card() -> void:
@@ -122,10 +132,8 @@ func test_rest_heals_half_max_hp_once_and_clamps_to_maximum() -> void:
 	_complete_battle_room(20.0)
 	_enter_room(DoorCardScript.RoomType.REST)
 	var cards_before: int = ExploreRunScript.door_hand.size()
-	var reward_before: int = ExploreRunScript.reward_points
 	_runner.assert_true(ExploreRunScript.complete_rest(), "Descanso pode ser usado")
 	_runner.assert_eq(ExploreRunScript.player_hp, 60.0, "Vida 20 recebe metade de 80")
-	_runner.assert_eq(ExploreRunScript.reward_points, reward_before, "Descanso nao soma pontos")
 	_runner.assert_eq(ExploreRunScript.door_hand.size(), cards_before + 1, "Descanso solta uma carta de porta")
 	_runner.assert_true(ExploreRunScript.room_complete, "Descanso abre a porta de saida")
 	_runner.assert_true(not ExploreRunScript.complete_rest(), "Descanso so pode ser usado uma vez")
@@ -150,11 +158,11 @@ func test_defeat_resets_health_reward_and_run_but_keeps_defeat_count() -> void:
 	var balance: BalanceScript = BalanceScript.new()
 	ExploreRunScript.start(balance)
 	ExploreRunScript.player_hp = 14.0
-	ExploreRunScript.reward_points = 90
+	ExploreRunScript.run_dp = 90
 	ExploreRunScript.begin_battle(0)
 	ExploreRunScript.finish_battle(false, 0.0)
 	_runner.assert_eq(ExploreRunScript.player_hp, 80.0, "Derrota restaura vida cheia")
-	_runner.assert_eq(ExploreRunScript.reward_points, 0, "Derrota zera recompensa acumulada")
+	_runner.assert_eq(ExploreRunScript.run_dp, 0, "Derrota zera DP ganho na partida")
 	_runner.assert_eq(ExploreRunScript.room_number, 1, "Derrota reinicia na sala 1")
 	_runner.assert_eq(ExploreRunScript.rooms_completed, 0, "Derrota limpa salas concluidas")
 	_runner.assert_eq(ExploreRunScript.door_hand.size(), 1, "Derrota restaura mao inicial")
@@ -166,14 +174,14 @@ func test_boss_defeat_restarts_run_with_full_health() -> void:
 	ExploreRunScript.start(balance)
 	ExploreRunScript.rooms_completed = ExploreRunScript.total_rooms
 	ExploreRunScript.room_complete = true
-	ExploreRunScript.reward_points = 240
+	ExploreRunScript.run_dp = 240
 	ExploreRunScript.player_hp = 9.0
 	_runner.assert_true(ExploreRunScript.enter_boss_room(), "Partida entra no chefe")
 	ExploreRunScript.begin_battle(0)
 	ExploreRunScript.finish_battle(false, 0.0)
 	_runner.assert_eq(ExploreRunScript.room_number, 1, "Derrota do chefe volta a sala 1")
 	_runner.assert_eq(ExploreRunScript.player_hp, 80.0, "Derrota do chefe restaura vida cheia")
-	_runner.assert_eq(ExploreRunScript.reward_points, 0, "Derrota do chefe zera recompensa")
+	_runner.assert_eq(ExploreRunScript.run_dp, 0, "Derrota do chefe zera DP ganho")
 	_runner.assert_true(not ExploreRunScript.boss_room, "Reinicio limpa estado de chefe")
 
 
@@ -276,7 +284,7 @@ func test_route_history_preserves_room_order_through_boss() -> void:
 		"Batalha -> Tesouro -> Descanso -> Batalha -> Chefe",
 		"Resumo recebe a rota completa"
 	)
-	_runner.assert_eq(ExploreRunScript.reward_points, 300, "Recompensa total inclui Tesouro, Batalhas e Chefe")
+	_runner.assert_eq(ExploreRunScript.run_xp, 0, "Resumo separa XP efetivamente registrado")
 	_runner.assert_eq(ExploreRunScript.defeats, 2, "Resumo conserva derrotas anteriores desta partida")
 	_runner.assert_eq(ExploreRunScript.player_hp, 18.0, "Vida final vem da luta contra o chefe")
 

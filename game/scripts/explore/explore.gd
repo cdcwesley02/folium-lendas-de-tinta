@@ -7,10 +7,13 @@ const ExploreRunScript = preload("res://scripts/explore/explore_run.gd")
 const EnemyWanderScript = preload("res://scripts/explore/enemy_wander.gd")
 const ProfileScript = preload("res://scripts/rules/profile.gd")
 const InkScript = preload("res://scripts/rules/ink.gd")
+const LootScript = preload("res://scripts/rules/loot.gd")
 const DeckBuilderScript = preload("res://scripts/rules/deck_builder.gd")
 const DeckMenuScript = preload("res://scripts/ui/deck_menu.gd")
 const MAIN_MENU_SCENE_PATH: String = "res://scenes/menu/main_menu.tscn"
 const DoorPanelScene: PackedScene = preload("res://scenes/explore/door_panel.tscn")
+const BoxScene: PackedScene = preload("res://scenes/explore/box.tscn")
+const ChestScene: PackedScene = preload("res://scenes/explore/chest.tscn")
 const BATTLE_SCENE: PackedScene = preload("res://scenes/battle/battle.tscn")
 const BATTLE_SCENE_PATH: String = "res://scenes/battle/battle.tscn"
 const EXPLORE_SCENE_PATH: String = "res://scenes/explore/explore.tscn"
@@ -33,6 +36,7 @@ var _door_marker: ColorRect
 var _chest_marker: ColorRect
 var _rest_marker: ColorRect
 var _puddle_marker: Polygon2D
+var _box_markers: Array[ColorRect] = []
 var _door_panel: DoorPanel
 var _move_speed: float
 var _enemy_sight: float
@@ -116,6 +120,7 @@ func _build_room() -> void:
 	_door_marker = null
 	_chest_marker = null
 	_rest_marker = null
+	_box_markers.clear()
 	_player = _make_marker("VOCÊ", PLAYER_SIZE, Color(0.33, 0.75, 0.96, 1.0))
 	_player.position = Vector2(_floor_rect.position.x + 24.0, _floor_rect.get_center().y - PLAYER_SIZE.y * 0.5)
 	_add_world_object(_player)
@@ -131,6 +136,13 @@ func _build_room() -> void:
 	else:
 		room_title += " — Batalha"
 	_header.text = "Exploração · %s" % room_title
+	if ExploreRunScript.room_type == DoorCardScript.RoomType.BATTLE and not ExploreRunScript.boss_room:
+		for box_index: int in range(ExploreRunScript.boxes_remaining):
+			var box: ColorRect = BoxScene.instantiate() as ColorRect
+			_world.add_child(box)
+			box.position = Vector2(_floor_rect.position.x + _floor_rect.size.x * (0.38 + 0.14 * float(box_index)), _floor_rect.position.y + _floor_rect.size.y * _enemy_rng.randf_range(0.25, 0.75))
+			_world_objects.append(box)
+			_box_markers.append(box)
 	if ExploreRunScript.enemies_remaining > 0:
 		for enemy_id: int in range(ExploreRunScript.enemy_total):
 			if ExploreRunScript.defeated_enemy_ids.has(enemy_id):
@@ -152,14 +164,12 @@ func _build_room() -> void:
 			_floor_rect.get_center().y - _door_marker.size.y * 0.5
 		)
 		_add_world_object(_door_marker)
-	if ExploreRunScript.room_type == DoorCardScript.RoomType.TREASURE:
-		if not ExploreRunScript.chest_opened:
-			_chest_marker = _make_marker("BAÚ", Vector2(66, 48), Color(0.84, 0.62, 0.23, 1.0))
-			_chest_marker.position = Vector2(
-				_floor_rect.position.x + _floor_rect.size.x * 0.67,
-				_floor_rect.get_center().y - _chest_marker.size.y * 0.5
-			)
-			_add_world_object(_chest_marker)
+	if ExploreRunScript.room_type == DoorCardScript.RoomType.TREASURE and not ExploreRunScript.chest_opened:
+		_chest_marker = ChestScene.instantiate() as ColorRect
+		_world.add_child(_chest_marker)
+		_chest_marker.position = Vector2(_floor_rect.position.x + _floor_rect.size.x * 0.67, _floor_rect.get_center().y - _chest_marker.size.y * 0.5)
+		_chest_marker.call("set_chest_color", ExploreRunScript.chest_color)
+		_world_objects.append(_chest_marker)
 	if ExploreRunScript.room_type == DoorCardScript.RoomType.REST and not ExploreRunScript.rest_used:
 		_rest_marker = _make_marker("DESCANSO", Vector2(94, 54), Color(0.53, 0.73, 0.55, 1.0))
 		_rest_marker.position = Vector2(
@@ -275,13 +285,14 @@ func _recover_puddle() -> void:
 
 
 func _interact() -> void:
-	if ExploreRunScript.room_complete and _door_marker != null:
-		if _door_marker != null and _near_marker(_door_marker, 88.0):
-			_apply_door_protection()
-			_open_door_panel()
+	if ExploreRunScript.room_complete and _door_marker != null and _near_marker(_door_marker, 88.0):
+		_apply_door_protection()
+		_open_door_panel()
 		return
 	if _chest_marker != null and _near_marker(_chest_marker, 76.0):
 		if ExploreRunScript.complete_treasure():
+			_chest_marker.call("open")
+			_chest_marker.hide()
 			if ExploreRunScript.reward_complete:
 				get_tree().change_scene_to_file(SUMMARY_SCENE_PATH)
 			else:
@@ -294,6 +305,13 @@ func _interact() -> void:
 			else:
 				_build_room()
 				_apply_door_protection()
+	for box: ColorRect in _box_markers.duplicate():
+		if is_instance_valid(box) and _near_marker(box, 70.0) and bool(box.call("break_box")):
+			var loot: Dictionary = LootScript.open_box(_enemy_rng, _balance, ProfileScript.shared(), ExploreRunScript.door_hand)
+			ExploreRunScript.notice = "Caixa: %s." % ExploreRunScript.record_box_loot(loot)
+			ExploreRunScript.consume_box()
+			_box_markers.erase(box)
+			box.queue_free()
 	_update_hud()
 
 

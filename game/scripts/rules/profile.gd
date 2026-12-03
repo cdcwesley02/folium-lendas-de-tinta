@@ -19,6 +19,7 @@ var damage_upgrades: int = 0
 var pending_levels: int = 0
 var ink_wallet: int = 0
 var ink_puddle: Dictionary = {}
+var domo_points: int = 0
 
 
 static func shared() -> Profile:
@@ -52,6 +53,7 @@ func to_dict() -> Dictionary:
 		"pending_levels": pending_levels,
 		"ink_wallet": ink_wallet,
 		"ink_puddle": ink_puddle.duplicate(),
+		"domo_points": domo_points,
 	}
 
 
@@ -67,6 +69,7 @@ static func from_dict(data: Dictionary) -> Profile:
 	var pending_levels_value: Variant = _read_integer(data.get("pending_levels", 0))
 	var ink_wallet_value: Variant = _read_integer(data.get("ink_wallet", 0))
 	var puddle_value: Variant = _read_puddle(data.get("ink_puddle", {}))
+	var domo_points_value: Variant = _read_integer(data.get("domo_points", 0))
 	if not combo_names is Array:
 		return null
 	var collection_cards: Array[Dictionary] = []
@@ -94,7 +97,7 @@ static func from_dict(data: Dictionary) -> Profile:
 		level_value == null or int(level_value) < 1 or xp_value == null
 		or hp_upgrades_value == null or card_point_upgrades_value == null
 		or damage_upgrades_value == null or pending_levels_value == null
-		or ink_wallet_value == null or puddle_value == null
+		or ink_wallet_value == null or puddle_value == null or domo_points_value == null
 	):
 		return null
 
@@ -109,6 +112,7 @@ static func from_dict(data: Dictionary) -> Profile:
 	profile.pending_levels = int(pending_levels_value)
 	profile.ink_wallet = int(ink_wallet_value)
 	profile.ink_puddle = puddle_value
+	profile.domo_points = int(domo_points_value)
 	for combo_name: Variant in combo_names:
 		if not combo_name is String or not profile.discover(combo_name):
 			return null
@@ -177,6 +181,25 @@ static func _cards_from_counts(counts: Dictionary) -> Array[Dictionary]:
 
 static func _next_card_id(cards: Array[Dictionary]) -> String:
 	return "card_%06d" % (cards.size() + 1)
+
+
+func add_card(number: int) -> String:
+	if number < 0 or number > 9:
+		return ""
+	var next_number: int = collection.size() + 1
+	var card_id: String = "card_%06d" % next_number
+	while _card_id_exists(card_id):
+		next_number += 1
+		card_id = "card_%06d" % next_number
+	collection.append({"id": card_id, "number": number})
+	return card_id
+
+
+func _card_id_exists(card_id: String) -> bool:
+	for card: Dictionary in collection:
+		if str(card.get("id", "")) == card_id:
+			return true
+	return false
 
 
 static func _id_number(cards: Array[Dictionary], number: String, index: int) -> int:

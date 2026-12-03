@@ -42,6 +42,7 @@ func test_save_and_load_keep_the_profile_data() -> void:
 	profile.damage_upgrades = 3
 	profile.pending_levels = 1
 	profile.ink_wallet = 19
+	profile.domo_points = 175
 	profile.ink_puddle = {"room": 2, "x": 120.5, "y": 80.0, "amount": 4}
 	_runner.assert_eq(profile.save(TEST_PATH), OK, "Sobrescreve com os dados novos")
 	var loaded: ProfileScript = ProfileScript.load(TEST_PATH, _balance)
@@ -57,6 +58,7 @@ func test_old_profile_without_progress_fields_starts_at_level_one() -> void:
 	data.erase("card_point_upgrades")
 	data.erase("damage_upgrades")
 	data.erase("pending_levels")
+	data.erase("domo_points")
 	var file: FileAccess = FileAccess.open(TEST_PATH, FileAccess.WRITE)
 	_runner.assert_true(file != null, "Pode criar arquivo de perfil legado")
 	if file == null:
@@ -68,6 +70,7 @@ func test_old_profile_without_progress_fields_starts_at_level_one() -> void:
 	if loaded == null:
 		_remove_test_file()
 		return
+	_runner.assert_eq(loaded.domo_points, 0, "Perfil legado comeca com zero DP")
 	_runner.assert_eq(loaded.level, 1, "Perfil antigo começa no nível 1")
 	_runner.assert_eq(loaded.xp, 0, "Perfil antigo começa sem XP")
 	_runner.assert_eq(loaded.hp_upgrades, 0, "Perfil antigo não tem escolhas de HP")
@@ -163,3 +166,11 @@ func _int_counts(counts: Dictionary) -> Dictionary:
 	for number: String in counts:
 		result[number] = int(counts[number])
 	return result
+
+
+func test_add_card_skips_existing_nonsequential_id() -> void:
+	var profile: ProfileScript = ProfileScript.new_default(_balance)
+	profile.collection[profile.collection.size() - 1]["id"] = "card_000026"
+	var new_id: String = profile.add_card(4)
+	_runner.assert_eq(new_id, "card_000027", "Novo ID avanca sobre um ID ocupado")
+	_runner.assert_true(ProfileScript.from_dict(profile.to_dict()) != null, "Colecao com IDs unicos continua valida")

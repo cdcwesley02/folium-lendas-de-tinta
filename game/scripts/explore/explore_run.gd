@@ -7,6 +7,7 @@ const DoorHandScript = preload("res://scripts/rules/door_hand.gd")
 const DoorScript = preload("res://scripts/rules/door.gd")
 const ProfileScript = preload("res://scripts/rules/profile.gd")
 const InkScript = preload("res://scripts/rules/ink.gd")
+const LootScript = preload("res://scripts/rules/loot.gd")
 
 static var active: bool = false
 static var room_number: int = 1
@@ -25,8 +26,13 @@ static var battle_position: Vector2 = Vector2.ZERO
 static var defeat_recorded: bool = false
 static var reward_complete: bool = false
 static var chest_opened: bool = false
+static var boxes_remaining: int = 0
 static var rest_used: bool = false
-static var reward_points: int = 0
+static var run_xp: int = 0
+static var run_ink: int = 0
+static var run_dp: int = 0
+static var run_cards: Array[String] = []
+static var chest_color: int = LootScript.ChestColor.RED
 static var defeats: int = 0
 static var player_hp: float = 0.0
 static var route_name: String = ""
@@ -55,6 +61,7 @@ static func start(balance: BalanceScript, reset_defeats: bool = true) -> void:
 	initial_card = door_hand.cards()[0]
 	_rng = RandomNumberGenerator.new()
 	_rng.randomize()
+	boxes_remaining = _rng.randi_range(int(balance.get_value("box.min_per_room")), int(balance.get_value("box.max_per_room")))
 	enemy_total = int(balance.get_value("run.first_room_enemies"))
 	enemies_remaining = enemy_total
 	player_hp = ProfileScript.shared().max_hp(balance)
@@ -63,7 +70,10 @@ static func start(balance: BalanceScript, reset_defeats: bool = true) -> void:
 	reward_complete = false
 	chest_opened = false
 	rest_used = false
-	reward_points = 0
+	run_xp = 0
+	run_ink = 0
+	run_dp = 0
+	run_cards.clear()
 	route_name = ""
 	route_history.clear()
 	_emergency_granted_this_room = false
@@ -87,8 +97,12 @@ static func enter_next_room(destination_type: int) -> bool:
 	_emergency_granted_this_room = false
 	if room_type == DoorCardScript.RoomType.BATTLE:
 		enemy_total = int(_balance.get_value("run.chosen_room_enemies"))
+		boxes_remaining = _rng.randi_range(int(_balance.get_value("box.min_per_room")), int(_balance.get_value("box.max_per_room")))
 	else:
 		enemy_total = 0
+		boxes_remaining = 0
+	if room_type == DoorCardScript.RoomType.TREASURE:
+		chest_color = LootScript.roll_chest_color(_rng, _balance)
 	enemies_remaining = enemy_total
 	notice = ""
 	ensure_not_stuck()
@@ -105,6 +119,7 @@ static func enter_boss_room() -> bool:
 	room_number = total_rooms + 1
 	room_type = DoorCardScript.RoomType.BATTLE
 	boss_room = true
+	boxes_remaining = 0
 	room_complete = false
 	defeated_enemy_ids.clear()
 	current_enemy_id = -1
@@ -119,9 +134,21 @@ static func complete_treasure() -> bool:
 	if room_type != DoorCardScript.RoomType.TREASURE or room_complete or chest_opened:
 		return false
 	chest_opened = true
+	var profile: ProfileScript = ProfileScript.shared()
+	var loot: Dictionary = LootScript.open_chest(
+		_rng, _balance, profile, player_hp, profile.max_hp(_balance), chest_color
+	)
+	player_hp += float(loot["healing"])
+	run_dp += int(loot["dp"])
+	if int(loot["dp"]) > 0:
+		profile.save()
+	if int(loot["combat_number"]) > 0:
+		run_cards.append("Combate %d" % int(loot["combat_number"]))
+		profile.save()
 	var dropped: DoorCardScript = door_hand.drop_for_room(false, initial_card, _rng)
-	_complete_room("Tesouro", int(_balance.get_value("run.reward_treasure")))
-	notice = "Sala concluida. Nova carta: %s." % dropped.room_name()
+	run_cards.append("Porta %s" % dropped.room_name())
+	_complete_room("Tesouro")
+	notice = _treasure_notice(loot, dropped)
 	ensure_not_stuck()
 	return true
 
@@ -134,7 +161,8 @@ static func complete_rest() -> bool:
 	var heal_amount: float = max_hp * float(_balance.get_value("rest.heal_ratio"))
 	player_hp = minf(player_hp + heal_amount, max_hp)
 	var dropped: DoorCardScript = door_hand.drop_for_room(false, initial_card, _rng)
-	_complete_room("Descanso", 0)
+	run_cards.append("Porta %s" % dropped.room_name())
+	_complete_room("Descanso")
 	notice = "Vida recuperada. Nova carta: %s." % dropped.room_name()
 	ensure_not_stuck()
 	return true
@@ -165,11 +193,12 @@ static func finish_battle(victory: bool, remaining_player_hp: float = -1.0) -> v
 	enemies_remaining = maxi(enemy_total - defeated_enemy_ids.size(), 0)
 	if enemies_remaining == 0 and not room_complete:
 		if boss_room:
-			_complete_room("Chefe", int(_balance.get_value("run.reward_boss")))
+			_complete_room("Chefe")
 			notice = "Guardiao derrotado. Capitulo concluido."
 		else:
 			var dropped: DoorCardScript = door_hand.drop_for_room(room_number == 1, initial_card, _rng)
-			_complete_room("Batalha", int(_balance.get_value("run.reward_battle")))
+			run_cards.append("Porta %s" % dropped.room_name())
+			_complete_room("Batalha")
 			notice = "Sala concluida. Nova carta: %s." % dropped.room_name()
 	elif enemies_remaining > 0:
 		notice = "Inimigo derrotado."
@@ -196,12 +225,11 @@ static func ensure_not_stuck() -> bool:
 	return granted
 
 
-static func _complete_room(route: String, reward: int) -> void:
+static func _complete_room(route: String) -> void:
 	if room_complete:
 		return
 	room_complete = true
 	rooms_completed += 1
-	reward_points += reward
 	route_history.append(route)
 	route_name = " -> ".join(route_history)
 	if boss_room:
@@ -209,3 +237,42 @@ static func _complete_room(route: String, reward: int) -> void:
 		reward_complete = true
 	else:
 		reward_complete = false
+
+
+static func record_battle_rewards(xp: int, ink: int) -> void:
+	run_xp += xp
+	run_ink += ink
+
+
+static func consume_box() -> void:
+	boxes_remaining = maxi(boxes_remaining - 1, 0)
+
+
+static func record_box_loot(loot: Dictionary) -> String:
+	var profile: ProfileScript = ProfileScript.shared()
+	var parts: PackedStringArray = ["+%d DP" % int(loot["dp"])]
+	run_dp += int(loot["dp"])
+	if loot["door_card"] != null:
+		var door_card: DoorCardScript = loot["door_card"]
+		run_cards.append("Porta %s" % door_card.room_name())
+		parts.append("Nova carta de porta: %s" % door_card.room_name())
+	if int(loot["combat_number"]) > 0:
+		run_cards.append("Combate %d" % int(loot["combat_number"]))
+		parts.append("Carta de combate %d" % int(loot["combat_number"]))
+	var save_error: Error = profile.save()
+	if save_error != OK:
+		push_warning("Nao foi possivel gravar os ganhos da caixa: %s." % error_string(save_error))
+	return "; ".join(parts)
+
+
+static func _treasure_notice(loot: Dictionary, door_card: DoorCardScript) -> String:
+	var color_name: String = ["vermelho", "verde", "amarelo"][int(loot["color"])]
+	var parts: PackedStringArray = ["Bau %s" % color_name]
+	if int(loot["dp"]) > 0:
+		parts.append("+%d DP" % int(loot["dp"]))
+	if float(loot["healing"]) > 0.0:
+		parts.append("+%d HP" % int(loot["healing"]))
+	if int(loot["combat_number"]) > 0:
+		parts.append("Carta de combate %d" % int(loot["combat_number"]))
+	parts.append("Nova carta de porta: %s" % door_card.room_name())
+	return "; ".join(parts)
