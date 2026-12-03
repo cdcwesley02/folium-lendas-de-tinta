@@ -22,6 +22,8 @@ func preview(card: DoorCardScript, boss_route: bool = false) -> Variant:
 			destination_text = "Tesouro garantido"
 		DoorCardScript.RoomType.REST:
 			destination_text = "Descanso: recupera vida"
+		DoorCardScript.RoomType.SHOP:
+			destination_text = "Loja: compre e melhore cartas"
 		_:
 			destination_text = "Batalha, recompensa maior"
 	return {"room_type": card.room_type, "text": destination_text}

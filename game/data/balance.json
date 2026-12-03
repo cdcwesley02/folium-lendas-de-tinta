@@ -121,7 +121,9 @@
     "combat_card_max": 6
   },
   "shop": {
-    "card_price": 50
+    "card_price": 50,
+    "combat_card_min": 1,
+    "combat_card_max": 6
   },
   "collection": {
     "extra": {"6": 1, "8": 2, "9": 2}

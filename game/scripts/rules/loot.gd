@@ -12,7 +12,7 @@ static func open_box(rng: RandomNumberGenerator, balance: RefCounted, profile: P
 	profile.domo_points += dp
 	var door_card: DoorCardScript
 	if rng.randf() < float(balance.get_value("box.door_card_chance")):
-		door_card = DoorCardScript.new(rng.randi_range(DoorCardScript.RoomType.TREASURE, DoorCardScript.RoomType.REST))
+		door_card = DoorCardScript.new(rng.randi_range(DoorCardScript.RoomType.TREASURE, DoorCardScript.RoomType.SHOP))
 		hand.add(door_card)
 	var combat_number: int = -1
 	if rng.randf() < float(balance.get_value("box.combat_card_chance")):

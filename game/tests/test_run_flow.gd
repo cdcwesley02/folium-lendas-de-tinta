@@ -65,6 +65,20 @@ func test_run_summary_lists_actual_gains() -> void:
 	)
 
 
+func test_shop_room_is_safe_grants_exit_card_and_can_close_without_buying() -> void:
+	var balance: BalanceScript = BalanceScript.new()
+	ExploreRunScript.start(balance)
+	_complete_battle_room(80.0)
+	ExploreRunScript.door_hand.add(DoorCardScript.new(DoorCardScript.RoomType.SHOP))
+	var hand_before: int = ExploreRunScript.door_hand.size()
+	_enter_room(DoorCardScript.RoomType.SHOP)
+	_runner.assert_eq(ExploreRunScript.enemy_total, 0, "Loja nao tem inimigos")
+	_runner.assert_eq(ExploreRunScript.shop.stock.size(), 3, "Cada visita gera tres ofertas")
+	_runner.assert_eq(ExploreRunScript.door_hand.size(), hand_before, "Entrada consome a porta e concede uma nova")
+	_runner.assert_true(ExploreRunScript.complete_shop(), "Pode sair sem comprar")
+	_runner.assert_true(ExploreRunScript.room_complete, "Sair da loja abre a porta de saida")
+
+
 func test_treasure_drops_exit_card_and_cancel_keeps_card() -> void:
 	var balance: BalanceScript = BalanceScript.new()
 	ExploreRunScript.start(balance)

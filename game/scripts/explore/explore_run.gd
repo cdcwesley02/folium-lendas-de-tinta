@@ -8,6 +8,7 @@ const DoorScript = preload("res://scripts/rules/door.gd")
 const ProfileScript = preload("res://scripts/rules/profile.gd")
 const InkScript = preload("res://scripts/rules/ink.gd")
 const LootScript = preload("res://scripts/rules/loot.gd")
+const ShopScript = preload("res://scripts/rules/shop.gd")
 
 static var active: bool = false
 static var room_number: int = 1
@@ -33,6 +34,7 @@ static var run_ink: int = 0
 static var run_dp: int = 0
 static var run_cards: Array[String] = []
 static var chest_color: int = LootScript.ChestColor.RED
+static var shop: ShopScript
 static var defeats: int = 0
 static var player_hp: float = 0.0
 static var route_name: String = ""
@@ -103,9 +105,15 @@ static func enter_next_room(destination_type: int) -> bool:
 		boxes_remaining = 0
 	if room_type == DoorCardScript.RoomType.TREASURE:
 		chest_color = LootScript.roll_chest_color(_rng, _balance)
+	if room_type == DoorCardScript.RoomType.SHOP:
+		shop = ShopScript.new(_rng, _balance)
+		var shop_door: DoorCardScript = door_hand.drop_for_room(false, initial_card, _rng)
+		run_cards.append("Porta %s" % shop_door.room_name())
 	enemies_remaining = enemy_total
 	notice = ""
 	ensure_not_stuck()
+	if room_type == DoorCardScript.RoomType.SHOP:
+		notice = "Loja: nova carta de porta %s." % run_cards.back().trim_prefix("Porta ")
 	return true
 
 
@@ -166,6 +174,23 @@ static func complete_rest() -> bool:
 	notice = "Vida recuperada. Nova carta: %s." % dropped.room_name()
 	ensure_not_stuck()
 	return true
+
+
+static func complete_shop() -> bool:
+	if room_type != DoorCardScript.RoomType.SHOP or room_complete:
+		return false
+	_complete_room("Loja")
+	notice = "Loja concluida. Escolha uma porta para continuar."
+	ensure_not_stuck()
+	return true
+
+
+static func record_shop_purchase(number: int) -> void:
+	run_cards.append("Combate %d" % number)
+
+
+static func record_shop_upgrade(previous: int, upgraded: int) -> void:
+	run_cards.append("Melhoria %d para %d" % [previous, upgraded])
 
 
 static func begin_battle(enemy_id: int, position: Vector2 = Vector2.ZERO) -> void:

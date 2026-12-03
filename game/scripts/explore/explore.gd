@@ -14,6 +14,7 @@ const MAIN_MENU_SCENE_PATH: String = "res://scenes/menu/main_menu.tscn"
 const DoorPanelScene: PackedScene = preload("res://scenes/explore/door_panel.tscn")
 const BoxScene: PackedScene = preload("res://scenes/explore/box.tscn")
 const ChestScene: PackedScene = preload("res://scenes/explore/chest.tscn")
+const ShopPanelScene: PackedScene = preload("res://scenes/explore/shop_panel.tscn")
 const BATTLE_SCENE: PackedScene = preload("res://scenes/battle/battle.tscn")
 const BATTLE_SCENE_PATH: String = "res://scenes/battle/battle.tscn"
 const EXPLORE_SCENE_PATH: String = "res://scenes/explore/explore.tscn"
@@ -35,9 +36,11 @@ var _world_objects: Array[Control] = []
 var _door_marker: ColorRect
 var _chest_marker: ColorRect
 var _rest_marker: ColorRect
+var _shop_marker: ColorRect
 var _puddle_marker: Polygon2D
 var _box_markers: Array[ColorRect] = []
 var _door_panel: DoorPanel
+var _shop_panel: Control
 var _move_speed: float
 var _enemy_sight: float
 var _enemy_wander_speed: float
@@ -78,7 +81,7 @@ func _ready() -> void:
 
 
 func _physics_process(delta: float) -> void:
-	if is_instance_valid(_door_panel):
+	if is_instance_valid(_door_panel) or is_instance_valid(_shop_panel):
 		return
 	var direction: Vector2 = Input.get_vector("move_left", "move_right", "move_up", "move_down")
 	if direction != Vector2.ZERO:
@@ -120,6 +123,7 @@ func _build_room() -> void:
 	_door_marker = null
 	_chest_marker = null
 	_rest_marker = null
+	_shop_marker = null
 	_box_markers.clear()
 	_player = _make_marker("VOCÊ", PLAYER_SIZE, Color(0.33, 0.75, 0.96, 1.0))
 	_player.position = Vector2(_floor_rect.position.x + 24.0, _floor_rect.get_center().y - PLAYER_SIZE.y * 0.5)
@@ -133,6 +137,8 @@ func _build_room() -> void:
 		room_title += " — Tesouro"
 	elif ExploreRunScript.room_type == DoorCardScript.RoomType.REST:
 		room_title += " — Descanso"
+	elif ExploreRunScript.room_type == DoorCardScript.RoomType.SHOP:
+		room_title += " ? Loja"
 	else:
 		room_title += " — Batalha"
 	_header.text = "Exploração · %s" % room_title
@@ -177,6 +183,10 @@ func _build_room() -> void:
 			_floor_rect.get_center().y - _rest_marker.size.y * 0.5
 		)
 		_add_world_object(_rest_marker)
+	if ExploreRunScript.room_type == DoorCardScript.RoomType.SHOP and not ExploreRunScript.room_complete:
+		_shop_marker = _make_marker("LOJA", Vector2(100, 58), Color(0.68, 0.42, 0.82, 1.0))
+		_shop_marker.position = Vector2(_floor_rect.position.x + _floor_rect.size.x * 0.67, _floor_rect.get_center().y - _shop_marker.size.y * 0.5)
+		_add_world_object(_shop_marker)
 	var puddle: Dictionary = ProfileScript.shared().ink_puddle
 	if not puddle.is_empty() and int(puddle.get("room", -1)) == ExploreRunScript.room_number:
 		var marker: Polygon2D = Polygon2D.new()
@@ -305,6 +315,9 @@ func _interact() -> void:
 			else:
 				_build_room()
 				_apply_door_protection()
+	if _shop_marker != null and _near_marker(_shop_marker, 90.0):
+		_open_shop_panel()
+		return
 	for box: ColorRect in _box_markers.duplicate():
 		if is_instance_valid(box) and _near_marker(box, 70.0) and bool(box.call("break_box")):
 			var loot: Dictionary = LootScript.open_box(_enemy_rng, _balance, ProfileScript.shared(), ExploreRunScript.door_hand)
@@ -349,6 +362,21 @@ func _open_door_panel() -> void:
 	add_child(panel)
 
 
+func _open_shop_panel() -> void:
+	var panel: Control = ShopPanelScene.instantiate() as Control
+	panel.call("configure", ExploreRunScript.shop, ProfileScript.shared(), _balance)
+	panel.connect("exited", _on_shop_exited)
+	_shop_panel = panel
+	add_child(panel)
+
+
+func _on_shop_exited() -> void:
+	_shop_panel = null
+	ExploreRunScript.complete_shop()
+	_build_room()
+	_update_hud()
+
+
 func _confirm_door(destination: Dictionary) -> void:
 	_door_panel = null
 	if bool(destination.get("boss", false)):
@@ -380,6 +408,8 @@ func _update_hud() -> void:
 		room_detail = "Tesouro"
 	elif ExploreRunScript.room_type == DoorCardScript.RoomType.REST:
 		room_detail = "Descanso"
+	elif ExploreRunScript.room_type == DoorCardScript.RoomType.SHOP:
+		room_detail = "Loja"
 	var room_text: String = "Sala %d — %s" % [ExploreRunScript.room_number, room_detail]
 	_status.text = "%s    Portas: %s    Inimigos: %d" % [
 		room_text, ", ".join(door_names), ExploreRunScript.enemies_remaining,

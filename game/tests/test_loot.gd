@@ -88,3 +88,17 @@ func test_chest_color_effects_and_seeded_color_roll() -> void:
 	var yellow: Dictionary = LootScript.open_chest(rng, balance, profile, 80.0, 80.0, LootScript.ChestColor.YELLOW)
 	_runner.assert_eq(yellow["combat_number"], 2, "Bau amarelo usa faixa configurada da carta")
 	_runner.assert_eq(profile.collection.size(), count_before + 1, "Bau amarelo adiciona carta a colecao")
+
+func test_box_door_card_drop_can_include_shop() -> void:
+	var balance: BalanceScript = BalanceScript.new()
+	balance._data["box"]["door_card_chance"] = 1.0
+	balance._data["box"]["combat_card_chance"] = 0.0
+	var profile: ProfileScript = ProfileScript.new_default(balance)
+	var hand: DoorHandScript = DoorHandScript.new(balance)
+	var seen: Dictionary = {}
+	for seed: int in range(128):
+		var rng: RandomNumberGenerator = RandomNumberGenerator.new()
+		rng.seed = seed
+		var result: Dictionary = LootScript.open_box(rng, balance, profile, hand)
+		seen[result["door_card"].room_type] = true
+	_runner.assert_eq(seen.size(), 4, "Caixas podem sortear todos os quatro tipos de porta")

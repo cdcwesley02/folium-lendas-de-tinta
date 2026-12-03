@@ -111,13 +111,14 @@ func test_first_room_drop_is_opposite_and_later_drops_are_seeded() -> void:
 	_runner.assert_true(
 		first_later.room_type == DoorCard.RoomType.TREASURE
 		or first_later.room_type == DoorCard.RoomType.BATTLE
-		or first_later.room_type == DoorCard.RoomType.REST,
+		or first_later.room_type == DoorCard.RoomType.REST
+		or first_later.room_type == DoorCard.RoomType.SHOP,
 		"Queda posterior deve sortear um dos tipos permitidos"
 	)
 	_runner.assert_eq(first_hand.size(), 2, "Queda posterior deve entrar direto na mão")
 
 
-func test_seeded_later_drops_can_return_all_three_room_types() -> void:
+func test_seeded_later_drops_can_return_all_four_room_types() -> void:
 	var seen: Dictionary = {}
 	for seed: int in range(64):
 		var hand: DoorHand = DoorHandScript.new(BalanceScript.new())
@@ -125,7 +126,7 @@ func test_seeded_later_drops_can_return_all_three_room_types() -> void:
 		rng.seed = seed
 		var dropped: DoorCard = hand.drop_for_room(false, hand.cards()[0], rng)
 		seen[dropped.room_type] = true
-	_runner.assert_eq(seen.size(), 3, "Sementes fixas podem sortear Batalha, Tesouro e Descanso")
+	_runner.assert_eq(seen.size(), 4, "Sementes fixas podem sortear todos os tipos de porta")
 
 
 func test_ensure_not_stuck_grants_emergency_battle_card_only_when_needed() -> void:
@@ -140,3 +141,13 @@ func test_ensure_not_stuck_grants_emergency_battle_card_only_when_needed() -> vo
 	room_with_source.remove(room_with_source.cards()[0])
 	_runner.assert_true(not Door.ensure_not_stuck(room_with_source, false), "Sala com fonte de carta não deve conceder emergência")
 	_runner.assert_true(room_with_source.is_empty(), "Mão sem concessão deve permanecer vazia")
+
+
+func test_shop_preview_explains_purchase_and_upgrade() -> void:
+	var hand: DoorHand = DoorHandScript.new(BalanceScript.new())
+	var shop_card: DoorCard = DoorCardScript.new(DoorCard.RoomType.SHOP)
+	hand.add(shop_card)
+	var preview: Variant = DoorScript.new(hand).preview(shop_card)
+	_runner.assert_eq(preview["room_type"], DoorCard.RoomType.SHOP, "Preview aponta para Loja")
+	_runner.assert_eq(preview["text"], "Loja: compre e melhore cartas", "Preview explica as opcoes da loja")
+	_runner.assert_eq(DoorCardScript.from_name("loja").room_name(), "Loja", "Carta Loja pode ser criada pelo nome")

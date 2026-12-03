@@ -1,7 +1,7 @@
 class_name DoorCard
 extends RefCounted
 
-enum RoomType { TREASURE, BATTLE, REST }
+enum RoomType { TREASURE, BATTLE, REST, SHOP }
 
 var room_type: RoomType
 
@@ -16,6 +16,8 @@ func room_name() -> String:
 			return "Tesouro"
 		RoomType.REST:
 			return "Descanso"
+		RoomType.SHOP:
+			return "Loja"
 		_:
 			return "Batalha"
 
@@ -32,4 +34,6 @@ static func from_name(value: String) -> DoorCard:
 			return new(RoomType.BATTLE)
 		"descanso":
 			return new(RoomType.REST)
+		"loja":
+			return new(RoomType.SHOP)
 	return null
