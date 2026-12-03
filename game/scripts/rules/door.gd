@@ -11,9 +11,11 @@ func _init(hand: DoorHandScript) -> void:
 	_hand = hand
 
 
-func preview(card: DoorCardScript) -> Variant:
+func preview(card: DoorCardScript, boss_route: bool = false) -> Variant:
 	if _hand == null or not _hand.contains(card):
 		return null
+	if boss_route:
+		return {"room_type": DoorCardScript.RoomType.BATTLE, "text": "Chefe", "boss": true}
 	var destination_text: String
 	match card.room_type:
 		DoorCardScript.RoomType.TREASURE:
@@ -25,8 +27,8 @@ func preview(card: DoorCardScript) -> Variant:
 	return {"room_type": card.room_type, "text": destination_text}
 
 
-func confirm(card: DoorCardScript) -> Variant:
-	var destination: Variant = preview(card)
+func confirm(card: DoorCardScript, boss_route: bool = false) -> Variant:
+	var destination: Variant = preview(card, boss_route)
 	if destination == null or not _hand.remove(card):
 		return null
 	return destination

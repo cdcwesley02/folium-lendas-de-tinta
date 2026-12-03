@@ -34,6 +34,32 @@ static func starting_player_hp(max_hp: float, battle_return_path: String, run_hp
 		return clampf(run_hp, 0.0, max_hp)
 	return max_hp
 
+
+static func resolve_enemy_config(balance: BalanceScript, overrides: Dictionary = {}) -> Dictionary:
+	var deck_min: int = int(balance.get_value("enemy.common.deck_min"))
+	var deck_max: int = int(balance.get_value("enemy.common.deck_max"))
+	if overrides.has("deck_size"):
+		deck_min = int(overrides["deck_size"])
+		deck_max = deck_min
+	return {
+		"hp": float(overrides.get("hp", balance.get_value("enemy.common.hp"))),
+		"deck_min": deck_min,
+		"deck_max": deck_max,
+		"number_min": int(overrides.get("number_min", balance.get_value("enemy.common.number_min"))),
+		"number_max": int(overrides.get("number_max", balance.get_value("enemy.common.number_max"))),
+		"combo_chance": float(overrides.get("combo_chance", balance.get_value("enemy.common.combo_chance"))),
+	}
+
+
+static func generate_enemy_deck(rng: RandomNumberGenerator, config: Dictionary) -> Array[CardScript]:
+	return BattleDecksScript.common_enemy(
+		rng,
+		int(config["deck_min"]),
+		int(config["deck_max"]),
+		int(config["number_min"]),
+		int(config["number_max"])
+	)
+
 @onready var _player: PlayerScript = $Player
 @onready var _enemy: EnemyScript = $Enemy
 @onready var _player_shape: Polygon2D = $Player/Shape
@@ -64,6 +90,19 @@ var _triple_bonus: float
 var _vacuum_damage: float
 var _strike_tweens: Dictionary[CanvasItem, Tween] = {}
 var _flash_tweens: Dictionary[CanvasItem, Tween] = {}
+var _enemy_config: Dictionary = {}
+
+
+func configure_enemy(
+	hp: float, deck_size: int, number_min: int, number_max: int, combo_chance: float
+) -> void:
+	_enemy_config = {
+		"hp": hp,
+		"deck_size": deck_size,
+		"number_min": number_min,
+		"number_max": number_max,
+		"combo_chance": combo_chance,
+	}
 
 
 func _ready() -> void:
@@ -77,7 +116,8 @@ func _ready() -> void:
 		return_scene_path if ExploreRunScript.active else MAIN_MENU_SCENE,
 		ExploreRunScript.player_hp
 	)
-	var enemy_hp: float = float(balance.get_value("enemy.common.hp"))
+	var enemy_setup: Dictionary = resolve_enemy_config(balance, _enemy_config)
+	var enemy_hp: float = float(enemy_setup["hp"])
 	_player_state = FighterScript.new(player_hp)
 	_enemy_state = FighterScript.new(enemy_hp)
 	_player_linger = CardLingerScript.new()
@@ -104,13 +144,7 @@ func _ready() -> void:
 	_player.move_speed = float(balance.get_value("player.move_speed"))
 	_player.reload_hold_seconds = hold_seconds
 
-	var enemy_cards: Array[CardScript] = BattleDecksScript.common_enemy(
-		rng,
-		int(balance.get_value("enemy.common.deck_min")),
-		int(balance.get_value("enemy.common.deck_max")),
-		int(balance.get_value("enemy.common.number_min")),
-		int(balance.get_value("enemy.common.number_max"))
-	)
+	var enemy_cards: Array[CardScript] = generate_enemy_deck(rng, enemy_setup)
 	_enemy.deck = DeckScript.new(enemy_cards, cards_lost, min_cards)
 	_enemy.move_speed = float(balance.get_value("enemy.common.move_speed"))
 	_enemy.ai = EnemyAIScript.new(
@@ -118,7 +152,7 @@ func _ready() -> void:
 		float(balance.get_value("enemy.common.pause_min")),
 		float(balance.get_value("enemy.common.pause_max")),
 		hold_seconds,
-		float(balance.get_value("enemy.common.combo_chance"))
+		float(enemy_setup["combo_chance"])
 	)
 	$HUD/PlayerHP.queue_free()
 	$HUD/EnemyHP.queue_free()

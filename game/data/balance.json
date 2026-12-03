@@ -45,10 +45,14 @@
     "chosen_rooms": 3,
     "chosen_room_enemies": 1,
     "reward_treasure": 30,
-    "reward_battle": 60
+    "reward_battle": 60,
+    "reward_boss": 150
   },
   "rest": {
     "heal_ratio": 0.5
+  },
+  "boss": {
+    "combo_chance": 0.6
   },
   "combos": {
     "folium": [1, 9],

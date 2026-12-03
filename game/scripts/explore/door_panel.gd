@@ -15,10 +15,12 @@ signal confirmed(destination: Dictionary)
 var _hand: DoorHandScript
 var _door: DoorScript
 var _selected: DoorCardScript
+var _boss_route: bool = false
 
 
-func configure(hand: DoorHandScript) -> void:
+func configure(hand: DoorHandScript, boss_route: bool = false) -> void:
 	_hand = hand
+	_boss_route = boss_route
 
 
 func _ready() -> void:
@@ -38,7 +40,7 @@ func _ready() -> void:
 
 func _select_card(card: DoorCardScript) -> void:
 	_selected = card
-	var destination: Variant = _door.preview(card)
+	var destination: Variant = _door.preview(card, _boss_route)
 	if destination == null:
 		_selected = null
 		_preview_label.text = "Esta carta não está mais na mão."
@@ -52,7 +54,7 @@ func _select_card(card: DoorCardScript) -> void:
 func _confirm_selection() -> void:
 	if _selected == null:
 		return
-	var destination: Variant = _door.confirm(_selected)
+	var destination: Variant = _door.confirm(_selected, _boss_route)
 	if destination == null:
 		return
 	confirmed.emit(destination)

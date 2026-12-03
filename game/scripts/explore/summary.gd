@@ -6,6 +6,7 @@ const EXPLORE_SCENE_PATH: String = "res://scenes/explore/explore.tscn"
 const MAIN_MENU_SCENE_PATH: String = "res://scenes/menu/main_menu.tscn"
 
 @onready var _route: Label = $Center/Content/Route
+@onready var _title: Label = $Center/Content/Title
 @onready var _reward: Label = $Center/Content/Reward
 @onready var _rooms: Label = $Center/Content/Rooms
 @onready var _defeats: Label = $Center/Content/Defeats
@@ -13,7 +14,12 @@ const MAIN_MENU_SCENE_PATH: String = "res://scenes/menu/main_menu.tscn"
 @onready var _menu: Button = $Center/Content/Menu
 
 
+static func title_for_run(boss_was_defeated: bool) -> String:
+	return "Capítulo concluído (protótipo)" if boss_was_defeated else "Partida concluída"
+
+
 func _ready() -> void:
+	_title.text = title_for_run(ExploreRunScript.boss_defeated)
 	_route.text = "Rota: %s" % ExploreRunScript.route_name
 	_reward.text = "Recompensa: %d" % ExploreRunScript.reward_points
 	_rooms.text = "Salas concluídas: %d" % ExploreRunScript.rooms_completed

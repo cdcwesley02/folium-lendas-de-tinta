@@ -1,11 +1,16 @@
 extends RefCounted
 
 const BalanceScript = preload("res://scripts/rules/balance.gd")
+const CardScript = preload("res://scripts/rules/card.gd")
 const DoorCardScript = preload("res://scripts/rules/door_card.gd")
 const DoorScript = preload("res://scripts/rules/door.gd")
 const DoorHandScript = preload("res://scripts/rules/door_hand.gd")
 const ExploreRunScript = preload("res://scripts/explore/explore_run.gd")
 const BattleScript = preload("res://scripts/battle/battle.gd")
+const BattleDecksScript = preload("res://scripts/rules/battle_decks.gd")
+const FighterScript = preload("res://scripts/rules/battle_fighter.gd")
+const EnemyAIScript = preload("res://scripts/battle/enemy_ai.gd")
+const SummaryScript = preload("res://scripts/explore/summary.gd")
 const EXPLORE_SCENE_PATH: String = "res://scenes/explore/explore.tscn"
 const MAIN_MENU_SCENE_PATH: String = "res://scenes/menu/main_menu.tscn"
 
@@ -27,7 +32,7 @@ func test_four_room_reward_combinations_finish_at_summary() -> void:
 		[DoorCardScript.RoomType.BATTLE, DoorCardScript.RoomType.BATTLE, DoorCardScript.RoomType.TREASURE],
 		[DoorCardScript.RoomType.BATTLE, DoorCardScript.RoomType.BATTLE, DoorCardScript.RoomType.BATTLE],
 	]
-	var expected_rewards: Array[int] = [150, 180, 180, 210, 180, 210, 210, 240]
+	var expected_rewards: Array[int] = [300, 330, 330, 360, 330, 360, 360, 390]
 	for index: int in range(combinations.size()):
 		var balance: BalanceScript = BalanceScript.new()
 		ExploreRunScript.start(balance)
@@ -39,9 +44,15 @@ func test_four_room_reward_combinations_finish_at_summary() -> void:
 				_runner.assert_true(ExploreRunScript.complete_treasure(), "Tesouro pode ser concluido")
 			else:
 				_complete_battle_room(80.0)
-		_runner.assert_eq(ExploreRunScript.reward_points, expected_rewards[index], "Soma das recompensas da rota")
-		_runner.assert_eq(ExploreRunScript.rooms_completed, 4, "Resumo conta quatro salas")
-		_runner.assert_true(ExploreRunScript.reward_complete, "Ultima sala abre o resumo")
+		_runner.assert_true(ExploreRunScript.is_boss_door(), "Ultima sala escolhida abre a porta do chefe")
+		_runner.assert_true(not ExploreRunScript.reward_complete, "Resumo aguarda a vitoria do chefe")
+		_runner.assert_true(ExploreRunScript.enter_boss_room(), "Porta leva ao chefe")
+		_runner.assert_eq(ExploreRunScript.enemy_total, 1, "Sala do chefe tem um inimigo")
+		ExploreRunScript.begin_battle(0)
+		ExploreRunScript.finish_battle(true, 80.0)
+		_runner.assert_eq(ExploreRunScript.reward_points, expected_rewards[index], "Soma inclui a recompensa do chefe")
+		_runner.assert_eq(ExploreRunScript.rooms_completed, 5, "Resumo conta o chefe")
+		_runner.assert_true(ExploreRunScript.reward_complete, "Vitoria do chefe encerra a partida")
 
 
 func test_treasure_drops_exit_card_and_cancel_keeps_card() -> void:
@@ -150,6 +161,22 @@ func test_defeat_resets_health_reward_and_run_but_keeps_defeat_count() -> void:
 	_runner.assert_eq(ExploreRunScript.defeats, 1, "Derrota incrementa contador")
 
 
+func test_boss_defeat_restarts_run_with_full_health() -> void:
+	var balance: BalanceScript = BalanceScript.new()
+	ExploreRunScript.start(balance)
+	ExploreRunScript.rooms_completed = ExploreRunScript.total_rooms
+	ExploreRunScript.room_complete = true
+	ExploreRunScript.reward_points = 240
+	ExploreRunScript.player_hp = 9.0
+	_runner.assert_true(ExploreRunScript.enter_boss_room(), "Partida entra no chefe")
+	ExploreRunScript.begin_battle(0)
+	ExploreRunScript.finish_battle(false, 0.0)
+	_runner.assert_eq(ExploreRunScript.room_number, 1, "Derrota do chefe volta a sala 1")
+	_runner.assert_eq(ExploreRunScript.player_hp, 80.0, "Derrota do chefe restaura vida cheia")
+	_runner.assert_eq(ExploreRunScript.reward_points, 0, "Derrota do chefe zera recompensa")
+	_runner.assert_true(not ExploreRunScript.boss_room, "Reinicio limpa estado de chefe")
+
+
 func test_every_room_completion_has_a_door_or_final_summary() -> void:
 	var balance: BalanceScript = BalanceScript.new()
 	ExploreRunScript.start(balance)
@@ -166,7 +193,49 @@ func test_every_room_completion_has_a_door_or_final_summary() -> void:
 	_complete_battle_room(80.0)
 	_enter_room(DoorCardScript.RoomType.TREASURE)
 	ExploreRunScript.complete_treasure()
-	_runner.assert_true(ExploreRunScript.reward_complete, "Ultima sala conclui a partida")
+	_runner.assert_true(ExploreRunScript.is_boss_door(), "Ultima sala abre a porta do chefe")
+	ExploreRunScript.enter_boss_room()
+	ExploreRunScript.begin_battle(0)
+	ExploreRunScript.finish_battle(true, 50.0)
+	_runner.assert_true(ExploreRunScript.reward_complete, "Vitoria do chefe conclui a partida")
+
+
+func test_boss_configuration_creates_expected_enemy_and_deck() -> void:
+	var balance: BalanceScript = BalanceScript.new()
+	var config: Dictionary = BattleScript.resolve_enemy_config(balance, {
+		"hp": balance.get_value("enemy.curupira.hp"),
+		"deck_size": balance.get_value("enemy.curupira.deck_size"),
+		"number_min": balance.get_value("enemy.curupira.number_min"),
+		"number_max": balance.get_value("enemy.curupira.number_max"),
+		"combo_chance": balance.get_value("boss.combo_chance"),
+	})
+	_runner.assert_eq(config["hp"], 300.0, "Vida do guardiao vem do balance")
+	_runner.assert_eq(config["deck_min"], 12, "Tamanho minimo do deck do chefe")
+	_runner.assert_eq(config["deck_max"], 12, "Tamanho maximo do deck do chefe")
+	_runner.assert_eq(config["combo_chance"], 0.6, "Chance de combo do chefe")
+	var rng: RandomNumberGenerator = RandomNumberGenerator.new()
+	rng.seed = 4521
+	var deck: Array[CardScript] = BattleScript.generate_enemy_deck(rng, config)
+	_runner.assert_eq(deck.size(), 12, "Deck do chefe tem doze cartas")
+	for card: CardScript in deck:
+		_runner.assert_true(card.number >= 3 and card.number <= 9, "Carta do chefe esta entre 3 e 9")
+	var fighter: FighterScript = FighterScript.new(float(config["hp"]))
+	_runner.assert_eq(fighter.hp, 300.0, "Inimigo do chefe e criado com vida configurada")
+	var ai: EnemyAIScript = EnemyAIScript.new(rng, 1.0, 2.0, 1.5, float(config["combo_chance"]))
+	_runner.assert_eq(ai._combo_chance, 0.6, "IA recebe chance de combo do chefe")
+
+
+func test_boss_victory_summary_uses_chapter_completion_title() -> void:
+	_runner.assert_eq(
+		SummaryScript.title_for_run(true),
+		"Capítulo concluído (protótipo)",
+		"Vitoria do chefe mostra fechamento do capitulo"
+	)
+	_runner.assert_eq(
+		SummaryScript.title_for_run(false),
+		"Partida concluída",
+		"Demais fechamentos mantem titulo de partida"
+	)
 
 
 func _complete_battle_room(hp_after_battle: float) -> void:

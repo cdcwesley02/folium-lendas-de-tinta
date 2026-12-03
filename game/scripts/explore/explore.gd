@@ -84,7 +84,9 @@ func _build_room() -> void:
 	_player.position = Vector2(_floor_rect.position.x + 24.0, _floor_rect.get_center().y - PLAYER_SIZE.y * 0.5)
 	_add_world_object(_player)
 	var room_title: String = "Sala %d" % ExploreRunScript.room_number
-	if ExploreRunScript.room_number == 1:
+	if ExploreRunScript.boss_room:
+		room_title = "Sala do Chefe"
+	elif ExploreRunScript.room_number == 1:
 		room_title += " — Batalha"
 	elif ExploreRunScript.room_type == DoorCardScript.RoomType.TREASURE:
 		room_title += " — Tesouro"
@@ -97,7 +99,8 @@ func _build_room() -> void:
 		for enemy_id: int in range(ExploreRunScript.enemy_total):
 			if ExploreRunScript.defeated_enemy_ids.has(enemy_id):
 				continue
-			var marker: ColorRect = _make_marker("E%d" % (enemy_id + 1), ENEMY_SIZE, Color(0.91, 0.31, 0.28, 1.0))
+			var enemy_marker_text: String = "GUARDIÃO" if ExploreRunScript.boss_room else "E%d" % (enemy_id + 1)
+			var marker: ColorRect = _make_marker(enemy_marker_text, ENEMY_SIZE, Color(0.91, 0.31, 0.28, 1.0))
 			var fraction: float = float(enemy_id + 1) / float(ExploreRunScript.enemy_total + 1)
 			marker.position = Vector2(
 				_floor_rect.position.x + _floor_rect.size.x * 0.68 - ENEMY_SIZE.x * 0.5,
@@ -190,6 +193,15 @@ func _near_marker(marker: Control, radius: float) -> bool:
 func _open_battle() -> void:
 	var battle: Node = BATTLE_SCENE.instantiate()
 	battle.set("return_scene_path", EXPLORE_SCENE_PATH)
+	if ExploreRunScript.boss_room:
+		battle.call(
+			"configure_enemy",
+			float(_balance.get_value("enemy.curupira.hp")),
+			int(_balance.get_value("enemy.curupira.deck_size")),
+			int(_balance.get_value("enemy.curupira.number_min")),
+			int(_balance.get_value("enemy.curupira.number_max")),
+			float(_balance.get_value("boss.combo_chance"))
+		)
 	var tree: SceneTree = get_tree()
 	var old_scene: Node = tree.current_scene
 	tree.root.add_child(battle)
@@ -199,7 +211,7 @@ func _open_battle() -> void:
 
 func _open_door_panel() -> void:
 	var panel: DoorPanel = DoorPanelScene.instantiate() as DoorPanel
-	panel.configure(ExploreRunScript.door_hand)
+	panel.configure(ExploreRunScript.door_hand, ExploreRunScript.is_boss_door())
 	panel.confirmed.connect(_confirm_door)
 	panel.tree_exited.connect(_on_door_panel_closed)
 	_door_panel = panel
@@ -208,7 +220,10 @@ func _open_door_panel() -> void:
 
 func _confirm_door(destination: Dictionary) -> void:
 	_door_panel = null
-	ExploreRunScript.enter_next_room(int(destination["room_type"]))
+	if bool(destination.get("boss", false)):
+		ExploreRunScript.enter_boss_room()
+	else:
+		ExploreRunScript.enter_next_room(int(destination["room_type"]))
 	_build_room()
 	_apply_door_protection()
 	_update_hud()
@@ -228,7 +243,9 @@ func _update_hud() -> void:
 	for card: DoorCardScript in ExploreRunScript.door_hand.cards():
 		door_names.append(card.room_name())
 	var room_detail: String = "Batalha"
-	if ExploreRunScript.room_type == DoorCardScript.RoomType.TREASURE:
+	if ExploreRunScript.boss_room:
+		room_detail = "Chefe"
+	elif ExploreRunScript.room_type == DoorCardScript.RoomType.TREASURE:
 		room_detail = "Tesouro"
 	elif ExploreRunScript.room_type == DoorCardScript.RoomType.REST:
 		room_detail = "Descanso"

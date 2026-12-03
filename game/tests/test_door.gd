@@ -67,6 +67,23 @@ func test_rest_door_preview_explains_healing() -> void:
 	_runner.assert_eq(preview["text"], "Descanso: recupera vida", "Preview informa a cura")
 
 
+func test_boss_door_forces_preview_and_consumes_one_card_on_confirm() -> void:
+	var hand: DoorHand = DoorHandScript.new(BalanceScript.new())
+	var rest_card: DoorCard = DoorCardScript.new(DoorCard.RoomType.REST)
+	hand.add(rest_card)
+	var door: Door = DoorScript.new(hand)
+	var size_before: int = hand.size()
+	var preview: Variant = door.preview(rest_card, true)
+	_runner.assert_eq(preview["text"], "Chefe", "Porta final sempre mostra Chefe")
+	_runner.assert_true(bool(preview["boss"]), "Preview marca destino de chefe")
+	_runner.assert_eq(hand.size(), size_before, "Preview de chefe nao gasta a carta")
+	door.cancel()
+	_runner.assert_eq(hand.size(), size_before, "Cancelar porta do chefe nao gasta")
+	var destination: Variant = door.confirm(rest_card, true)
+	_runner.assert_eq(destination["text"], "Chefe", "Confirmacao preserva destino forçado")
+	_runner.assert_eq(hand.size(), size_before - 1, "Confirmar chefe consome uma carta qualquer")
+
+
 func test_card_not_in_hand_is_rejected_without_mutation() -> void:
 	var hand: DoorHand = DoorHandScript.new(BalanceScript.new())
 	var door: Door = DoorScript.new(hand)

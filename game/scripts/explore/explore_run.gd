@@ -9,6 +9,8 @@ const DoorScript = preload("res://scripts/rules/door.gd")
 static var active: bool = false
 static var room_number: int = 1
 static var room_type: int = DoorCardScript.RoomType.BATTLE
+static var boss_room: bool = false
+static var boss_defeated: bool = false
 static var chosen_rooms: int = 0
 static var total_rooms: int = 1
 static var rooms_completed: int = 0
@@ -38,6 +40,8 @@ static func start(balance: BalanceScript, reset_defeats: bool = true) -> void:
 	active = true
 	room_number = 1
 	room_type = DoorCardScript.RoomType.BATTLE
+	boss_room = false
+	boss_defeated = false
 	chosen_rooms = int(balance.get_value("run.chosen_rooms"))
 	total_rooms = 1 + chosen_rooms
 	rooms_completed = 0
@@ -64,10 +68,11 @@ static func start(balance: BalanceScript, reset_defeats: bool = true) -> void:
 
 
 static func enter_next_room(destination_type: int) -> bool:
-	if not room_complete or reward_complete or rooms_completed >= total_rooms:
+	if not room_complete or reward_complete or rooms_completed >= total_rooms or is_boss_door():
 		return false
 	room_number = rooms_completed + 1
 	room_type = destination_type
+	boss_room = false
 	room_complete = false
 	defeated_enemy_ids.clear()
 	current_enemy_id = -1
@@ -82,6 +87,26 @@ static func enter_next_room(destination_type: int) -> bool:
 	enemies_remaining = enemy_total
 	notice = ""
 	ensure_not_stuck()
+	return true
+
+
+static func is_boss_door() -> bool:
+	return room_complete and rooms_completed >= total_rooms and not boss_room and not boss_defeated
+
+
+static func enter_boss_room() -> bool:
+	if not is_boss_door():
+		return false
+	room_number = total_rooms + 1
+	room_type = DoorCardScript.RoomType.BATTLE
+	boss_room = true
+	room_complete = false
+	defeated_enemy_ids.clear()
+	current_enemy_id = -1
+	enemy_total = 1
+	enemies_remaining = 1
+	_emergency_granted_this_room = false
+	notice = ""
 	return true
 
 
@@ -133,9 +158,13 @@ static func finish_battle(victory: bool, remaining_player_hp: float = -1.0) -> v
 	current_enemy_id = -1
 	enemies_remaining = maxi(enemy_total - defeated_enemy_ids.size(), 0)
 	if enemies_remaining == 0 and not room_complete:
-		var dropped: DoorCardScript = door_hand.drop_for_room(room_number == 1, initial_card, _rng)
-		_complete_room("Batalha", int(_balance.get_value("run.reward_battle")))
-		notice = "Sala concluida. Nova carta: %s." % dropped.room_name()
+		if boss_room:
+			_complete_room("Chefe", int(_balance.get_value("run.reward_boss")))
+			notice = "Guardiao derrotado. Capitulo concluido."
+		else:
+			var dropped: DoorCardScript = door_hand.drop_for_room(room_number == 1, initial_card, _rng)
+			_complete_room("Batalha", int(_balance.get_value("run.reward_battle")))
+			notice = "Sala concluida. Nova carta: %s." % dropped.room_name()
 	elif enemies_remaining > 0:
 		notice = "Inimigo derrotado."
 	ensure_not_stuck()
@@ -159,4 +188,8 @@ static func _complete_room(route: String, reward: int) -> void:
 	reward_points += reward
 	route_history.append(route)
 	route_name = " -> ".join(route_history)
-	reward_complete = rooms_completed >= total_rooms
+	if boss_room:
+		boss_defeated = true
+		reward_complete = true
+	else:
+		reward_complete = false
