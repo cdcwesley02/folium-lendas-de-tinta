@@ -24,6 +24,7 @@ game/
 - **Regras puras primeiro.** Toda regra do jogo (choque, deck, recarga, combos, dano) vive em `scripts/rules/` e é testada sem abrir cena. Os nós só chamam essas classes. Isso deixa o código pequeno para revisar.
 - `scripts/explore/enemy_wander.gd` mantém o movimento, perseguição e contato dos inimigos como regra pura, com sorteio injetado.
 - `scripts/rules/leveling.gd` calcula XP e níveis pendentes; `Profile` persiste progresso e escolhas de atributo.
+- `scripts/rules/chapter_map.gd` carrega a topologia fixa do Capítulo 1 e mantém descoberta, navegação e conteúdo das salas.
 - Nenhum número de balanceamento fixo no código: ler de `Balance` (`scripts/rules/balance.gd`, carrega `data/balance.json`). Regras puras recebem os valores por parâmetro/construtor para os testes não dependerem do arquivo.
 - `Profile.shared()` carrega uma instância compartilhada de `user://profile.json` para batalha, menu e caderno. Chame `save()` após mudanças que devam persistir.
 - `class_name` em cada script de regra; nomes de classes e campos seguem o glossário: `Card`, `Deck`, `Clash`, `Combo`, `Balance`.
