@@ -27,10 +27,12 @@ func _draw() -> void:
 	draw_circle(offset, BODY_RADIUS, color)
 
 
-func step(delta: float, target: Vector2, stun: StunScript, can_play: bool) -> CardScript:
+func step(delta: float, target: Vector2, stun: StunScript, can_play: bool) -> Array[CardScript]:
 	var ready: bool = ai.ready_to_play(delta, deck, can_play, stun)
 	if not stun.is_stunned() and not ai.is_reloading:
 		# As duas formas têm a mesma meia-largura.
 		var gap: float = maxf(position.distance_to(target) - 2.0 * BODY_RADIUS, 0.0)
 		position = position.move_toward(target, minf(move_speed * delta, gap))
-	return deck.use_top() if ready else null
+	if ready:
+		return ai.take_play(deck)
+	return []

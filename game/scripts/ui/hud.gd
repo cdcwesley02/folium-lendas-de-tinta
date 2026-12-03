@@ -23,9 +23,7 @@ const TRIPLE_COLOR: Color = Color(1.0, 0.87, 0.4)
 @onready var _enemy_hp: Label = $EnemyHealth/HP
 @onready var _enemy_slot: ColorRect = $EnemyDeck
 @onready var _player_airborne: ColorRect = $PlayerAirborne
-@onready var _player_airborne_number: Label = $PlayerAirborne/Number
 @onready var _enemy_airborne: ColorRect = $EnemyAirborne
-@onready var _enemy_airborne_number: Label = $EnemyAirborne/Number
 @onready var _stored_slots: Array[ColorRect] = [$Carousel/Stored/First, $Carousel/Stored/Second, $Carousel/Stored/Third]
 @onready var _combo_airborne: Control = $ComboAirborne
 @onready var _combo_cards: Array[ColorRect] = [$ComboAirborne/First, $ComboAirborne/Second, $ComboAirborne/Third]
@@ -59,36 +57,45 @@ func show_slots(slots: CardSlotsScript) -> void:
 
 
 func show_airborne(
-	player_cards: Array[CardScript], combo: ComboScript.Result, player_progress: float,
-	enemy_cards: Array[CardScript], enemy_progress: float
+	player_cards: Array[CardScript], player_combo: ComboScript.Result, player_progress: float,
+	enemy_cards: Array[CardScript], enemy_combo: ComboScript.Result, enemy_progress: float
 ) -> void:
 	_show_flying_card(
 		player_cards[0] if player_cards.size() == 1 else null,
-		player_progress, _top_slot, _player_airborne, _player_airborne_number,
+		player_progress, _player_airborne, _top_slot.size, _slot_center(_top_slot),
 		size * Vector2(0.445, 0.4)
 	)
 	_show_flying_card(
 		enemy_cards[0] if enemy_cards.size() == 1 else null,
-		enemy_progress, _enemy_slot, _enemy_airborne, _enemy_airborne_number,
+		enemy_progress, _enemy_airborne, _enemy_slot.size, _slot_center(_enemy_slot),
 		size * Vector2(0.555, 0.4)
 	)
-	_show_combo(player_cards, combo, player_progress)
+	# O choque deixa no máximo um lance no ar.
+	if enemy_combo != null:
+		_show_combo(enemy_cards, enemy_combo, enemy_progress, true)
+	else:
+		_show_combo(player_cards, player_combo, player_progress, false)
 
 
-func _show_combo(cards: Array[CardScript], combo: ComboScript.Result, progress: float) -> void:
+func _show_combo(cards: Array[CardScript], combo: ComboScript.Result, progress: float, from_enemy: bool) -> void:
 	_combo_airborne.visible = combo != null
 	if combo == null:
 		return
 
-	var destination: Vector2 = size * Vector2(0.42, 0.4)
+	var destination: Vector2 = size * Vector2(0.58 if from_enemy else 0.42, 0.4)
+	var card_color: Color = _enemy_airborne.color if from_enemy else _player_airborne.color
+	var card_size: Vector2 = _stored_slots[0].size
 	var middle_index: int = floori(ComboScript.CARD_COUNT * 0.5)
+	var card_stride: float = card_size.x + COMBO_CARD_GAP
+	var enemy_origin: Vector2 = _slot_center(_enemy_slot)
+	enemy_origin.x = minf(enemy_origin.x, size.x - card_size.x * 0.5 - card_stride * middle_index)
+
 	for index: int in range(_combo_cards.size()):
-		var slot: ColorRect = _stored_slots[index]
-		var number_label: Label = _combo_cards[index].get_node("Number")
-		var x_offset: float = (index - middle_index) * (slot.size.x + COMBO_CARD_GAP)
-		_show_flying_card(
-			cards[index], progress, slot, _combo_cards[index], number_label, destination + Vector2(x_offset, 0.0)
-		)
+		var offset: Vector2 = Vector2((index - middle_index) * card_stride, 0.0)
+		var origin: Vector2 = enemy_origin + offset if from_enemy else _slot_center(_stored_slots[index])
+		var copy: ColorRect = _combo_cards[index]
+		copy.color = card_color
+		_show_flying_card(cards[index], progress, copy, card_size, origin, destination + offset)
 	var middle: ColorRect = _combo_cards[middle_index]
 	_combo_title.text = "%s  x%s" % [combo.name, _hp_amount(combo.triple_bonus)] if combo.is_triple else combo.name
 	_combo_title.modulate = TRIPLE_COLOR if combo.is_triple else Color.WHITE
@@ -96,16 +103,20 @@ func _show_combo(cards: Array[CardScript], combo: ComboScript.Result, progress: 
 
 
 func _show_flying_card(
-	card: CardScript, progress: float, slot: ColorRect, copy: ColorRect, number_label: Label, destination: Vector2
+	card: CardScript, progress: float, copy: ColorRect, card_size: Vector2, origin: Vector2, destination: Vector2
 ) -> void:
 	copy.visible = card != null
 	if card == null:
 		return
 
-	copy.size = slot.size
-	var origin: Vector2 = slot.get_global_rect().get_center() - global_position
-	copy.position = origin.lerp(destination, progress) - copy.size * 0.5
+	copy.size = card_size
+	copy.position = origin.lerp(destination, progress) - card_size * 0.5
+	var number_label: Label = copy.get_node("Number")
 	number_label.text = _card_text(card)
+
+
+func _slot_center(slot: ColorRect) -> Vector2:
+	return slot.get_global_rect().get_center() - global_position
 
 
 func show_hp(player_hp: float, enemy_hp: float, enemy_position: Vector2) -> void:

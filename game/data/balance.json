@@ -51,6 +51,7 @@
       "number_max": 6,
       "pause_min": 1.0,
       "pause_max": 2.0,
+      "combo_chance": 0.25,
       "move_speed": 170
     },
     "curupira": {

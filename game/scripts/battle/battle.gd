@@ -86,7 +86,8 @@ func _ready() -> void:
 		rng,
 		float(balance.get_value("enemy.common.pause_min")),
 		float(balance.get_value("enemy.common.pause_max")),
-		hold_seconds
+		hold_seconds,
+		float(balance.get_value("enemy.common.combo_chance"))
 	)
 	$HUD/PlayerHP.queue_free()
 	$HUD/EnemyHP.queue_free()
@@ -117,21 +118,25 @@ func _physics_process(delta: float) -> void:
 	var player_cards: Array[CardScript] = _player.step(
 		delta, arena, _player_state.stun, _player_state.can_play()
 	)
-	if player_cards.size() == 1:
-		_player_state.play(player_cards[0], _enemy_state, _card_seconds, _stun_seconds)
-	elif player_cards.size() == ComboScript.CARD_COUNT:
-		var combo: ComboScript.Result = ComboScript.evaluate(
-			player_cards, _combo_bands, _combo_multiplier, _triple_bonus, _vacuum_damage
-		)
-		_player_state.play_combo(player_cards, combo, _enemy_state, _combo_seconds, _stun_seconds)
+	_play_cards(_player_state, _enemy_state, player_cards)
 
-	var enemy_card: CardScript = _enemy.step(
+	var enemy_cards: Array[CardScript] = _enemy.step(
 		delta, _player.position, _enemy_state.stun, _enemy_state.can_play()
 	)
-	_enemy_state.play(enemy_card, _player_state, _card_seconds, _stun_seconds)
+	_play_cards(_enemy_state, _player_state, enemy_cards)
 	if _player_state.is_stunned():
 		_player.cancel_reload()
 	_update_view()
+
+
+func _play_cards(attacker: FighterScript, target: FighterScript, cards: Array[CardScript]) -> void:
+	if cards.size() == 1:
+		attacker.play(cards[0], target, _card_seconds, _stun_seconds)
+	elif cards.size() == ComboScript.CARD_COUNT:
+		var combo: ComboScript.Result = ComboScript.evaluate(
+			cards, _combo_bands, _combo_multiplier, _triple_bonus, _vacuum_damage
+		)
+		attacker.play_combo(cards, combo, target, _combo_seconds, _stun_seconds)
 
 
 func _animate_strike(
@@ -167,7 +172,7 @@ func _update_view() -> void:
 	_hud.show_slots(_player.card_slots)
 	_hud.show_airborne(
 		_player_state.airborne_cards, _player_state.airborne_combo, _player_state.airborne_progress(),
-		_enemy_state.airborne_cards, _enemy_state.airborne_progress()
+		_enemy_state.airborne_cards, _enemy_state.airborne_combo, _enemy_state.airborne_progress()
 	)
 	_hud.show_hp(_player_state.hp, _enemy_state.hp, _enemy.get_global_transform_with_canvas().origin)
 	_player_shape.self_modulate = STUN_TINT if _player_state.is_stunned() else Color.WHITE
