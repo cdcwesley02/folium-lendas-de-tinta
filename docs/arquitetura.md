@@ -25,6 +25,7 @@ game/
 - `scripts/explore/enemy_wander.gd` mantém o movimento, perseguição e contato dos inimigos como regra pura, com sorteio injetado.
 - `scripts/rules/leveling.gd` calcula XP e níveis pendentes; `Profile` persiste progresso e escolhas de atributo.
 - `scripts/rules/chapter_map.gd` carrega a topologia fixa do Capítulo 1 e mantém descoberta, navegação e conteúdo das salas.
+- `scripts/explore/map_panel.gd` desenha o mapa de salas durante a exploração; a ação `map` alterna o painel e pausa o movimento.
 - Nenhum número de balanceamento fixo no código: ler de `Balance` (`scripts/rules/balance.gd`, carrega `data/balance.json`). Regras puras recebem os valores por parâmetro/construtor para os testes não dependerem do arquivo.
 - `Profile.shared()` carrega uma instância compartilhada de `user://profile.json` para batalha, menu e caderno. Chame `save()` após mudanças que devam persistir.
 - `class_name` em cada script de regra; nomes de classes e campos seguem o glossário: `Card`, `Deck`, `Clash`, `Combo`, `Balance`.

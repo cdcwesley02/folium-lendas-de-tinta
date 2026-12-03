@@ -15,6 +15,8 @@ const DoorPanelScene: PackedScene = preload("res://scenes/explore/door_panel.tsc
 const BoxScene: PackedScene = preload("res://scenes/explore/box.tscn")
 const ChestScene: PackedScene = preload("res://scenes/explore/chest.tscn")
 const ShopPanelScene: PackedScene = preload("res://scenes/explore/shop_panel.tscn")
+const MapPanelScene: PackedScene = preload("res://scenes/explore/map_panel.tscn")
+const ChapterMapScript = preload("res://scripts/rules/chapter_map.gd")
 const BATTLE_SCENE: PackedScene = preload("res://scenes/battle/battle.tscn")
 const BATTLE_SCENE_PATH: String = "res://scenes/battle/battle.tscn"
 const EXPLORE_SCENE_PATH: String = "res://scenes/explore/explore.tscn"
@@ -42,6 +44,8 @@ var _puddle_marker: Polygon2D
 var _box_markers: Array[ColorRect] = []
 var _door_panel: DoorPanel
 var _shop_panel: Control
+var _map_panel: Control
+var _chapter_map: ChapterMapScript
 var _move_speed: float
 var _enemy_sight: float
 var _enemy_wander_speed: float
@@ -57,6 +61,7 @@ var _enemy_rng: RandomNumberGenerator
 
 func _ready() -> void:
 	_balance = BalanceScript.new()
+	_chapter_map = ChapterMapScript.new()
 	if not ExploreRunScript.active:
 		ExploreRunScript.start(_balance)
 	if ExploreRunScript.reward_complete:
@@ -88,7 +93,7 @@ func _ready() -> void:
 
 
 func _physics_process(delta: float) -> void:
-	if is_instance_valid(_door_panel) or is_instance_valid(_shop_panel):
+	if is_instance_valid(_door_panel) or is_instance_valid(_shop_panel) or is_instance_valid(_map_panel):
 		return
 	var direction: Vector2 = Input.get_vector("move_left", "move_right", "move_up", "move_down")
 	if direction != Vector2.ZERO:
@@ -426,6 +431,27 @@ func _update_hud() -> void:
 
 
 func _unhandled_input(event: InputEvent) -> void:
+	if event.is_action_pressed("map"):
+		if is_instance_valid(_door_panel) or is_instance_valid(_shop_panel):
+			return
+		var viewport: Viewport = get_viewport()
+		if viewport != null:
+			viewport.set_input_as_handled()
+		if is_instance_valid(_map_panel):
+			_map_panel.queue_free()
+			_map_panel = null
+		else:
+			_map_panel = MapPanelScene.instantiate() as Control
+			_map_panel.call("configure", _chapter_map)
+			add_child(_map_panel)
+		return
+	if event.is_action_pressed("ui_cancel") and is_instance_valid(_map_panel):
+		var viewport: Viewport = get_viewport()
+		if viewport != null:
+			viewport.set_input_as_handled()
+		_map_panel.queue_free()
+		_map_panel = null
+		return
 	if event.is_action_pressed("ui_cancel") and is_instance_valid(_door_panel):
 		_door_panel._cancel_selection()
 		var viewport: Viewport = get_viewport()
