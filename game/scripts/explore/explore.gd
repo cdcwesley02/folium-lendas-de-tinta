@@ -4,6 +4,7 @@ const BalanceScript = preload("res://scripts/rules/balance.gd")
 const DoorCardScript = preload("res://scripts/rules/door_card.gd")
 const DoorScript = preload("res://scripts/rules/door.gd")
 const ExploreRunScript = preload("res://scripts/explore/explore_run.gd")
+const EnemyWanderScript = preload("res://scripts/explore/enemy_wander.gd")
 const DoorPanelScene: PackedScene = preload("res://scenes/explore/door_panel.tscn")
 const BATTLE_SCENE: PackedScene = preload("res://scenes/battle/battle.tscn")
 const BATTLE_SCENE_PATH: String = "res://scenes/battle/battle.tscn"
@@ -21,12 +22,23 @@ var _balance: BalanceScript
 var _player: ColorRect
 var _floor_rect: Rect2
 var _enemy_markers: Dictionary = {}
+var _enemy_wanderers: Dictionary = {}
 var _world_objects: Array[Control] = []
 var _door_marker: ColorRect
 var _chest_marker: ColorRect
 var _rest_marker: ColorRect
 var _door_panel: DoorPanel
 var _move_speed: float
+var _enemy_sight: float
+var _enemy_wander_speed: float
+var _enemy_chase_speed: float
+var _enemy_wander_min_seconds: float
+var _enemy_wander_max_seconds: float
+var _enemy_pause_seconds: float
+var _boss_chase_speed: float
+var _grace_seconds: float
+var _grace_remaining: float = 0.0
+var _enemy_rng: RandomNumberGenerator
 
 
 func _ready() -> void:
@@ -37,6 +49,16 @@ func _ready() -> void:
 		get_tree().change_scene_to_file(SUMMARY_SCENE_PATH)
 		return
 	_move_speed = float(_balance.get_value("player.move_speed"))
+	_enemy_sight = float(_balance.get_value("explore.enemy_sight"))
+	_enemy_wander_speed = float(_balance.get_value("explore.enemy_speed"))
+	_enemy_chase_speed = float(_balance.get_value("explore.enemy_chase_speed"))
+	_enemy_wander_min_seconds = float(_balance.get_value("explore.enemy_wander_min_seconds"))
+	_enemy_wander_max_seconds = float(_balance.get_value("explore.enemy_wander_max_seconds"))
+	_enemy_pause_seconds = float(_balance.get_value("explore.enemy_pause_seconds"))
+	_boss_chase_speed = float(_balance.get_value("explore.boss_chase_speed"))
+	_grace_seconds = float(_balance.get_value("explore.grace_seconds"))
+	_enemy_rng = RandomNumberGenerator.new()
+	_enemy_rng.randomize()
 	var viewport_size: Vector2 = get_viewport_rect().size
 	_floor_rect = Rect2(Vector2(40, 104), Vector2(viewport_size.x - 80, viewport_size.y - 160))
 	_create_floor()
@@ -52,9 +74,11 @@ func _physics_process(delta: float) -> void:
 	if direction != Vector2.ZERO:
 		_player.position += direction * _move_speed * delta
 		_player.position = _player.position.clamp(_floor_rect.position, _floor_rect.end - _player.size)
-		_check_enemy_contact()
-		if not ExploreRunScript.active:
-			return
+	var grace_active: bool = _grace_remaining > 0.0
+	if grace_active:
+		_grace_remaining = maxf(_grace_remaining - delta, 0.0)
+	if _move_enemies(delta, grace_active):
+		return
 	if Input.is_action_just_pressed("attack"):
 		_interact()
 	_update_hud()
@@ -77,6 +101,8 @@ func _build_room() -> void:
 			item.queue_free()
 	_world_objects.clear()
 	_enemy_markers.clear()
+	_enemy_wanderers.clear()
+	_grace_remaining = _grace_seconds
 	_door_marker = null
 	_chest_marker = null
 	_rest_marker = null
@@ -107,6 +133,7 @@ func _build_room() -> void:
 				_floor_rect.position.y + _floor_rect.size.y * fraction - ENEMY_SIZE.y * 0.5
 			)
 			_enemy_markers[enemy_id] = marker
+			_enemy_wanderers[enemy_id] = EnemyWanderScript.new(_enemy_rng, ExploreRunScript.boss_room)
 			_add_world_object(marker)
 	if ExploreRunScript.room_complete and not ExploreRunScript.reward_complete:
 		_door_marker = _make_marker("PORTA", Vector2(78, 54), Color(0.38, 0.72, 0.52, 1.0))
@@ -154,13 +181,33 @@ func _add_world_object(item: Control) -> void:
 	_world_objects.append(item)
 
 
-func _check_enemy_contact() -> void:
+func _move_enemies(delta: float, grace_active: bool) -> bool:
 	for enemy_id: int in _enemy_markers:
 		var marker: ColorRect = _enemy_markers[enemy_id]
-		if _player.get_global_rect().get_center().distance_to(marker.get_global_rect().get_center()) <= 38.0:
+		var wanderer: EnemyWanderScript = _enemy_wanderers[enemy_id]
+		var chase_speed: float = _boss_chase_speed if ExploreRunScript.boss_room else _enemy_chase_speed
+		var bounds: Rect2 = Rect2(_floor_rect.position, _floor_rect.size - marker.size)
+		var step: EnemyWanderScript.Step = wanderer.advance(
+			marker.position,
+			marker.size,
+			_player.get_global_rect().get_center(),
+			delta,
+			bounds,
+			_enemy_sight,
+			_enemy_wander_speed,
+			chase_speed,
+			_enemy_wander_min_seconds,
+			_enemy_wander_max_seconds,
+			_enemy_pause_seconds,
+			38.0,
+			grace_active
+		)
+		marker.position = step.position
+		if step.contact:
 			ExploreRunScript.begin_battle(enemy_id)
 			_open_battle()
-			return
+			return true
+	return false
 
 
 func _interact() -> void:

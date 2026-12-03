@@ -52,6 +52,16 @@
   "rest": {
     "heal_ratio": 0.5
   },
+  "explore": {
+    "enemy_speed": 60,
+    "enemy_sight": 220,
+    "enemy_chase_speed": 90,
+    "enemy_wander_min_seconds": 1.0,
+    "enemy_wander_max_seconds": 2.0,
+    "enemy_pause_seconds": 0.5,
+    "grace_seconds": 1.5,
+    "boss_chase_speed": 70
+  },
   "boss": {
     "combo_chance": 0.6,
     "damage": 3
