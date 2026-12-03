@@ -1,32 +1,35 @@
-# Playtest da Etapa 3 — portas e recompensas
+﻿# Playtest da Etapa 3 — rota completa e chefe
 
 Wesley, marque o resultado de cada passo e anote qualquer comportamento inesperado.
 
-1. **Rota Tesouro:** derrote os inimigos, escolha a porta Tesouro e abra o baú. Confira o resumo e os 30 pontos de recompensa.
+1. **Rota com Descanso:** comece uma partida e conclua as três salas escolhidas, incluindo Descanso antes do chefe. Observe a cura ao entrar na próxima sala e vença o chefe. No resumo, confira a ordem da rota, recompensa total, derrotas e vida final.
    - Resultado: [ ] ok  [ ] problema
    - Notas: __________________________________________________________
-2. **Rota Batalha:** em outra partida, escolha a porta Batalha, vença o inimigo e confira o resumo com 60 pontos.
+2. **Rota sem Descanso:** em outra partida, escolha salas sem Descanso e chegue ao chefe ferido. Vença e confira a vida final e a recompensa no resumo.
    - Resultado: [ ] ok  [ ] problema
    - Notas: __________________________________________________________
-3. **Cancelar porta:** abra a escolha de porta, selecione uma carta e cancele. Confira se a carta continua na mão.
+3. **Cancelar portas:** cancele uma porta de sala comum e depois a porta do chefe. Confira se a carta permanece na mão e se o destino do chefe aparece como “Chefe”.
    - Resultado: [ ] ok  [ ] problema
    - Notas: __________________________________________________________
-4. **Derrota intencional:** perca uma batalha e confira o retorno à sala 1, mão inicial e contador de derrotas no resumo final.
+4. **Derrota para o chefe:** perca de propósito. Confira o retorno à sala 1, vida cheia, mão inicial, recompensa zerada e contador de derrotas incrementado; complete outra partida para conferir o contador no resumo.
    - Resultado: [ ] ok  [ ] problema
    - Notas: __________________________________________________________
-5. **Carta de emergência (reprodução controlada):** depois de simular as vitórias dos inimigos da sala 1, esvazie a mão no teste `test_emergency_card_is_granted_once` de `game/tests/test_run_flow.gd`. Ele chama a proteção de saída, confirma que uma carta Batalha foi adicionada e chama a proteção outra vez para confirmar que não concede uma segunda carta. Na raiz do projeto, rode no PowerShell:
+5. **Mão vazia (teste automático):** execute `test_emergency_card_is_granted_once` em `game/tests/test_run_flow.gd`. Ele esvazia a mão, verifica a carta Batalha de emergência e confirma que a proteção não concede outra. Na raiz do projeto, rode no PowerShell:
 
    ```powershell
    $godot='C:/Program Files/Godot_v4.7.2/Godot_v4.7.2-stable_win64_console.exe'
    & $godot --headless --path game -s res://tests/run_tests.gd
    ```
 
-   O fluxo jogável atual consome uma carta ao confirmar a primeira porta e já segue para a sala 2; portanto, a mão vazia na sala 1 é preparada no teste controlado, não por comandos normais do jogador.
+   A mão vazia é preparada no teste controlado; o fluxo jogável avança ao confirmar uma porta.
    - Resultado: [ ] ok  [ ] problema
-   - Notas (inclua o resultado do teste): __________________________________
+   - Notas: __________________________________________________________
 
 ## Perguntas
 
 - A escolha da porta foi interessante?
 - O destino mostrado antes de confirmar foi suficiente?
 - A diferença de recompensa pesou na escolha?
+- O descanso compensou?
+- O chefe estava difícil demais ou fácil demais?
+- A partida durou o que você esperava?

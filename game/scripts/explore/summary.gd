@@ -10,6 +10,7 @@ const MAIN_MENU_SCENE_PATH: String = "res://scenes/menu/main_menu.tscn"
 @onready var _reward: Label = $Center/Content/Reward
 @onready var _rooms: Label = $Center/Content/Rooms
 @onready var _defeats: Label = $Center/Content/Defeats
+@onready var _final_hp: Label = $Center/Content/FinalHP
 @onready var _replay: Button = $Center/Content/Replay
 @onready var _menu: Button = $Center/Content/Menu
 
@@ -18,12 +19,22 @@ static func title_for_run(boss_was_defeated: bool) -> String:
 	return "Capítulo concluído (protótipo)" if boss_was_defeated else "Partida concluída"
 
 
+static func final_hp_text(current_hp: float, max_hp: float) -> String:
+	return "Vida final: %s / %s" % [_hp_amount(current_hp), _hp_amount(max_hp)]
+
+
+static func _hp_amount(value: float) -> String:
+	return str(int(value)) if value == floorf(value) else str(value)
+
+
 func _ready() -> void:
 	_title.text = title_for_run(ExploreRunScript.boss_defeated)
 	_route.text = "Rota: %s" % ExploreRunScript.route_name
 	_reward.text = "Recompensa: %d" % ExploreRunScript.reward_points
 	_rooms.text = "Salas concluídas: %d" % ExploreRunScript.rooms_completed
 	_defeats.text = "Derrotas nesta partida: %d" % ExploreRunScript.defeats
+	var max_hp: float = float(BalanceScript.new().get_value("player.hp_start"))
+	_final_hp.text = final_hp_text(ExploreRunScript.player_hp, max_hp)
 	_replay.focus_neighbor_left = _replay.get_path_to(_menu)
 	_replay.focus_neighbor_right = _replay.get_path_to(_menu)
 	_replay.focus_neighbor_top = _replay.get_path_to(_menu)

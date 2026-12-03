@@ -47,9 +47,9 @@ Ficam em `game/data/balance.json`. Diga "ok" ou o valor novo.
 | Deck mínimo 60 de 120 pontos | Ok? | |
 | Coleção extra (6, 8, 8, 9, 9) | Dá escolha de verdade ao montar o deck? | |
 
-## Etapa 3 — Portas e salas (protótipo pronto, não testado)
-Roteiro com 5 passos e 3 perguntas em [playtest-etapa3.md](playtest-etapa3.md): rota Tesouro (30 pontos), rota Batalha (60), cancelar a porta, derrota e carta de emergência.
-- [ ] Passos 1 a 4 jogados no menu "Explorar (protótipo)".
-- [ ] Passo 5 (carta de emergência) conferido pelo teste automático indicado no roteiro; não dá para provocar jogando.
-- [ ] Perguntas finais respondidas (a escolha da porta foi interessante? o destino mostrado bastou? a diferença de recompensa pesou?).
+## Etapa 3 — Portas, salas e chefe (protótipo pronto, não testado)
+Roteiro com 5 passos e 6 perguntas em [playtest-etapa3.md](playtest-etapa3.md): rota com Descanso, rota sem Descanso, cancelar portas comuns e do chefe, derrota para o chefe e teste automático de mão vazia.
+- [ ] Passos 1 a 4 jogados no menu "Explorar (protótipo)"; conferir rota, recompensa, derrotas e vida final no resumo.
+- [ ] Passo 5 (mão vazia) conferido pelo teste automático indicado no roteiro.
+- [ ] Perguntas finais respondidas (escolha da porta, destino, recompensa, descanso, dificuldade do chefe e duração da partida).
 - Notas:

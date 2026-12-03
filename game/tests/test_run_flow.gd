@@ -236,6 +236,45 @@ func test_boss_victory_summary_uses_chapter_completion_title() -> void:
 		"Partida concluída",
 		"Demais fechamentos mantem titulo de partida"
 	)
+	_runner.assert_eq(
+		SummaryScript.final_hp_text(18.0, 80.0),
+		"Vida final: 18 / 80",
+		"Resumo mostra vida final e vida maxima"
+	)
+	_runner.assert_eq(
+		SummaryScript.final_hp_text(0.4, 80.0),
+		"Vida final: 0.4 / 80",
+		"Resumo preserva vida final fracionaria"
+	)
+
+
+func test_route_history_preserves_room_order_through_boss() -> void:
+	var balance: BalanceScript = BalanceScript.new()
+	ExploreRunScript.start(balance)
+	ExploreRunScript.defeats = 2
+	_complete_battle_room(20.0)
+	_enter_room(DoorCardScript.RoomType.TREASURE)
+	ExploreRunScript.complete_treasure()
+	_enter_room(DoorCardScript.RoomType.REST)
+	ExploreRunScript.complete_rest()
+	_enter_room(DoorCardScript.RoomType.BATTLE)
+	_complete_battle_room(25.0)
+	_runner.assert_true(ExploreRunScript.enter_boss_room(), "Rota avanca ao chefe")
+	ExploreRunScript.begin_battle(0)
+	ExploreRunScript.finish_battle(true, 18.0)
+	_runner.assert_eq(
+		ExploreRunScript.route_history,
+		["Batalha", "Tesouro", "Descanso", "Batalha", "Chefe"],
+		"Rota registra as salas na ordem concluida"
+	)
+	_runner.assert_eq(
+		ExploreRunScript.route_name,
+		"Batalha -> Tesouro -> Descanso -> Batalha -> Chefe",
+		"Resumo recebe a rota completa"
+	)
+	_runner.assert_eq(ExploreRunScript.reward_points, 300, "Recompensa total inclui Tesouro, Batalhas e Chefe")
+	_runner.assert_eq(ExploreRunScript.defeats, 2, "Resumo conserva derrotas anteriores desta partida")
+	_runner.assert_eq(ExploreRunScript.player_hp, 18.0, "Vida final vem da luta contra o chefe")
 
 
 func _complete_battle_room(hp_after_battle: float) -> void:
