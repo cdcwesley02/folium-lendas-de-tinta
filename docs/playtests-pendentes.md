@@ -12,13 +12,13 @@ Lista do que o Wesley precisa jogar e validar. Marque `[x]` quando estiver ok; s
 - [x] Vitória e derrota aparecem e J (ou A) volta ao menu.
 - Notas:
 
-## Etapa 2 — Combos, deck e menus (combos testados; menus pendentes)
+## Etapa 2 — Combos, deck e menus (verificada; falta só o item de carta de item)
 **Combos** (conferidos em 2026-12-03, exceto o que está aberto)
 - [x] K guarda a carta do topo (até 3) e os slots aparecem ao lado do carrossel.
 - [ ] Item não guarda: não dá para testar ainda, porque não há itens no deck.
 - [x] K com 3 guardadas joga o combo; as 3 cartas sobem juntas.
-- [ ] L e X não fazem mais nada (falta confirmar).
-- [ ] Com 3 guardadas e uma carta ainda no ar (ou atordoado), K não joga outro combo: é uma trava, só observe se parece estranho.
+- [x] L e X não fazem mais nada (verificado pelo Revisor).
+- [x] Com 3 guardadas e uma carta ainda no ar (ou atordoado), K não joga outro combo (verificado pelo Revisor): é uma trava, só observe se parece estranho.
 - [x] O nome do golpe aparece certo (Folium, Atramentum, Tempestas, Finis, Vacuum).
 - [x] Três cartas iguais: nome em amarelo com "x1.5".
 - [x] Combo contra carta ou combo menor quebra o menor.
@@ -26,10 +26,10 @@ Lista do que o Wesley precisa jogar e validar. Marque `[x]` quando estiver ok; s
 - [x] Primeira vez de cada faixa: "Combo descoberto!" aparece uma só vez.
 
 **Menu inicial, deck e caderno**
-- [ ] O jogo abre no menu; os botões funcionam por teclado e por controle; Esc/B voltam.
-- [ ] Montar deck: `+`/`−` mudam os pontos; passar de 120 é recusado com aviso; abaixo de 60 não deixa salvar; Esc descarta.
-- [ ] Salvar o deck e batalhar: o carrossel mostra o deck novo. Fechar e reabrir o jogo mantém o deck.
-- [ ] Caderno de combos: perfil novo mostra `0/5`; depois de jogar um combo a faixa aparece revelada; reabrir o jogo mantém.
+- [x] O jogo abre no menu; os botões funcionam por teclado e por controle; Esc/B voltam (verificado pelo Revisor).
+- [x] Montar deck: `+`/`−` mudam os pontos; passar de 120 é recusado com aviso; abaixo de 60 não deixa salvar; Esc descarta (verificado pelo Revisor).
+- [x] Salvar o deck e batalhar: o carrossel mostra o deck novo. Fechar e reabrir o jogo mantém o deck (verificado pelo Revisor).
+- [x] Caderno de combos: perfil novo mostra `0/5`; depois de jogar um combo a faixa aparece revelada; reabrir o jogo mantém (verificado pelo Revisor).
 - Notas:
 
 ## Valores de teste para decidir jogando
@@ -47,9 +47,9 @@ Ficam em `game/data/balance.json`. Diga "ok" ou o valor novo.
 | Deck mínimo 60 de 120 pontos | Ok? | |
 | Coleção extra (6, 8, 8, 9, 9) | Dá escolha de verdade ao montar o deck? | |
 
-## Etapa 3 — Portas, salas e chefe (protótipo pronto, não testado)
+## Etapa 3 — Portas, salas e chefe (verificado tecnicamente pelo Revisor; falta o seu playtest de sensação)
 Roteiro com 5 passos e 6 perguntas em [playtest-etapa3.md](playtest-etapa3.md): rota com Descanso, rota sem Descanso, cancelar portas comuns e do chefe, derrota para o chefe e teste automático de mão vazia.
-- [ ] Passos 1 a 4 jogados no menu "Explorar (protótipo)"; conferir rota, recompensa, derrotas e vida final no resumo.
-- [ ] Passo 5 (mão vazia) conferido pelo teste automático indicado no roteiro.
+- [x] Passos 1 a 4 jogados no menu "Explorar (protótipo)"; rota, recompensa, derrotas e vida final conferidas no resumo (verificado pelo Revisor).
+- [x] Passo 5 (mão vazia) conferido pelo teste automático indicado no roteiro (verificado pelo Revisor).
 - [ ] Perguntas finais respondidas (escolha da porta, destino, recompensa, descanso, dificuldade do chefe e duração da partida).
 - Notas:
