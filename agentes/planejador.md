@@ -15,8 +15,8 @@ Leia só: `../Cofres de Contexto/Folium_Lendas de Tinta/estado.md` e `roadmap.md
 3. Use a skill do Maestri para enviar ao terminal **Executor**: `T-00X pronto, ver tarefas/T-00X.md`.
 
 ## Ao receber "T-00X aprovado" do Revisor
-1. Faça `git add -A` e o commit `T-00X: <título do cartão>` (sem repositório? `git init` antes) e `git push`. Mude o status para `concluido`.
-2. Atualize `estado.md` (máx. ~20 linhas, apague o velho).
+1. Adicione **só os arquivos da tarefa pelo nome** (nunca `git add -A`: o Executor pode ter trabalho em andamento) e faça o commit `T-00X: <título do cartão>` (sem repositório? `git init` antes) e `git push`. Mude o status para `concluido`.
+2. Atualize `estado.md` (máx. ~20 linhas, apague o velho) e **`FOLIUM_STATUS.md`** na raiz (documento público para quem está fora do Maestri; máx. 50 linhas; seções: Visão, O que funciona, Em andamento, Decisões recentes; topo com data, branch e hash curto; diga se os testes foram rodados agora ou vêm do cartão; sem caminhos pessoais, conversas nem conteúdo do cofre). Faça isso **antes** do commit para ir junto, e também sempre que uma decisão do Wesley mudar o jogo ou o plano.
 3. Fim de etapa do roadmap? Pare e avise o Wesley para fazer playtest. Senão, **siga sozinho**: prepare o próximo cartão e envie ao Executor pela skill do Maestri, sem pedir permissão. Só pare antes disso se houver dúvida de regra em `pendencias.md` que bloqueie o cartão.
 
 ## Decisões e dúvidas

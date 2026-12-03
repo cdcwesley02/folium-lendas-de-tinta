@@ -18,6 +18,7 @@ Seu papel está na primeira mensagem do terminal. Leia **só** o seu arquivo:
 
 ## Mapa do repositório
 - `tarefas/` — cartões de tarefa (`_modelo.md` é o modelo). Status no topo de cada cartão.
+- `FOLIUM_STATUS.md` — resumo público do estado do jogo; só o Planejador escreve.
 - `docs/arquitetura.md` — engine, pastas, padrões de código, como rodar testes.
 - `game/` — projeto Godot. `game/data/balance.json` = todos os números de balanceamento.
 - Cofre de contexto (só Planejador): `../Cofres de Contexto/Folium_Lendas de Tinta/`
