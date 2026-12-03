@@ -8,8 +8,8 @@ const COMBO_NAMES: Array[String] = ["folium", "atramentum", "tempestas", "finis"
 
 static var _shared_instance: Profile
 
-var collection: Dictionary = {}
-var deck: Dictionary = {}
+var collection: Array[Dictionary] = []
+var deck: Array[String] = []
 var discovered_combos: Array[String] = []
 var level: int = 1
 var xp: int = 0
@@ -29,17 +29,19 @@ static func shared() -> Profile:
 
 static func new_default(balance: BalanceScript) -> Profile:
 	var profile: Profile = new()
-	profile.deck = _read_counts(balance.get_value("starting_deck"))
-	profile.collection = profile.deck.duplicate()
+	profile.collection = _cards_from_counts(_read_counts(balance.get_value("starting_deck")))
+	for card: Dictionary in profile.collection:
+		profile.deck.append(str(card["id"]))
 	var extras: Dictionary = balance.get_value("collection.extra")
 	for number: String in extras:
-		profile.collection[number] = int(profile.collection.get(number, 0)) + int(extras[number])
+		for _copy: int in range(int(extras[number])):
+			profile.collection.append({"id": _next_card_id(profile.collection), "number": int(number)})
 	return profile
 
 
 func to_dict() -> Dictionary:
 	return {
-		"collection": collection.duplicate(),
+		"collection": collection.duplicate(true),
 		"deck": deck.duplicate(),
 		"discovered_combos": discovered_combos.duplicate(),
 		"level": level,
@@ -54,8 +56,8 @@ func to_dict() -> Dictionary:
 
 
 static func from_dict(data: Dictionary) -> Profile:
-	var collection_counts: Variant = _read_counts(data.get("collection"))
-	var deck_counts: Variant = _read_counts(data.get("deck"))
+	var collection_data: Variant = data.get("collection")
+	var deck_data: Variant = data.get("deck")
 	var combo_names: Variant = data.get("discovered_combos")
 	var level_value: Variant = _read_integer(data.get("level", 1))
 	var xp_value: Variant = _read_integer(data.get("xp", 0))
@@ -65,7 +67,28 @@ static func from_dict(data: Dictionary) -> Profile:
 	var pending_levels_value: Variant = _read_integer(data.get("pending_levels", 0))
 	var ink_wallet_value: Variant = _read_integer(data.get("ink_wallet", 0))
 	var puddle_value: Variant = _read_puddle(data.get("ink_puddle", {}))
-	if collection_counts == null or deck_counts == null or not combo_names is Array:
+	if not combo_names is Array:
+		return null
+	var collection_cards: Array[Dictionary] = []
+	var deck_ids: Array[String] = []
+	if collection_data is Dictionary and deck_data is Dictionary:
+		var old_collection: Variant = _read_counts(collection_data)
+		var old_deck: Variant = _read_counts(deck_data)
+		if old_collection == null or old_deck == null:
+			return null
+		collection_cards = _cards_from_counts(old_collection)
+		for number: String in old_deck:
+			if int(old_deck[number]) > int(old_collection.get(number, 0)):
+				return null
+			for index: int in range(int(old_deck[number])):
+				deck_ids.append("card_%06d" % (_id_number(collection_cards, number, index)))
+	elif collection_data is Array and deck_data is Array:
+		collection_cards = _read_cards(collection_data)
+		var parsed_deck: Variant = _read_deck_ids(deck_data, collection_cards)
+		if collection_cards.is_empty() and not collection_data.is_empty() or parsed_deck == null:
+			return null
+		deck_ids = parsed_deck
+	else:
 		return null
 	if (
 		level_value == null or int(level_value) < 1 or xp_value == null
@@ -75,13 +98,9 @@ static func from_dict(data: Dictionary) -> Profile:
 	):
 		return null
 
-	for number: String in deck_counts:
-		if deck_counts[number] > collection_counts.get(number, 0):
-			return null
-
 	var profile: Profile = new()
-	profile.collection = collection_counts
-	profile.deck = deck_counts
+	profile.collection = collection_cards
+	profile.deck = deck_ids
 	profile.level = int(level_value)
 	profile.xp = int(xp_value)
 	profile.hp_upgrades = int(hp_upgrades_value)
@@ -135,12 +154,73 @@ static func _load_file(path: String, balance: BalanceScript) -> Profile:
 	return new_default(balance if balance != null else BalanceScript.new())
 
 
-static func deck_points(counts: Dictionary, zero_cost: int) -> int:
+static func deck_points(cards: Variant, zero_cost: int, collection_cards: Array[Dictionary] = []) -> int:
 	var points: int = 0
-	for number: String in counts:
-		var card: CardScript = CardScript.new(int(number))
-		points += card.deck_cost(zero_cost) * int(counts[number])
+	if cards is Dictionary:
+		for number: String in cards:
+			points += CardScript.new(int(number)).deck_cost(zero_cost) * int(cards[number])
+	else:
+		for card_id: String in cards:
+			var found: Dictionary = _find_card(collection_cards, card_id)
+			if not found.is_empty():
+				points += CardScript.new(int(found["number"])).deck_cost(zero_cost)
 	return points
+
+
+static func _cards_from_counts(counts: Dictionary) -> Array[Dictionary]:
+	var result: Array[Dictionary] = []
+	for number: String in counts:
+		for _copy: int in range(int(counts[number])):
+			result.append({"id": _next_card_id(result), "number": int(number)})
+	return result
+
+
+static func _next_card_id(cards: Array[Dictionary]) -> String:
+	return "card_%06d" % (cards.size() + 1)
+
+
+static func _id_number(cards: Array[Dictionary], number: String, index: int) -> int:
+	var found: int = 0
+	for card: Dictionary in cards:
+		if int(card["number"]) == int(number):
+			if found == index:
+				return int(str(card["id"]).trim_prefix("card_"))
+			found += 1
+	return 0
+
+
+static func _find_card(cards: Array[Dictionary], card_id: String) -> Dictionary:
+	for card: Dictionary in cards:
+		if str(card.get("id", "")) == card_id:
+			return card
+	return {}
+
+
+static func _read_cards(value: Array) -> Array[Dictionary]:
+	var result: Array[Dictionary] = []
+	var ids: Dictionary = {}
+	for item: Variant in value:
+		if not item is Dictionary:
+			return []
+		var card_id: Variant = item.get("id")
+		var number: Variant = _read_integer(item.get("number"))
+		if not card_id is String or card_id.is_empty() or ids.has(card_id) or number == null or int(number) > 9:
+			return []
+		ids[card_id] = true
+		result.append({"id": card_id, "number": int(number)})
+	return result
+
+
+static func _read_deck_ids(value: Array, cards: Array[Dictionary]) -> Variant:
+	var result: Array[String] = []
+	var ids: Dictionary = {}
+	for card: Dictionary in cards:
+		ids[str(card["id"])] = true
+	for item: Variant in value:
+		if not item is String or not ids.has(item) or result.has(item):
+			return null
+		result.append(item)
+	return result
 
 
 func discover(combo_name: String) -> bool:

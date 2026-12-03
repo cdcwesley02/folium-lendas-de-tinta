@@ -7,6 +7,9 @@ const ExploreRunScript = preload("res://scripts/explore/explore_run.gd")
 const EnemyWanderScript = preload("res://scripts/explore/enemy_wander.gd")
 const ProfileScript = preload("res://scripts/rules/profile.gd")
 const InkScript = preload("res://scripts/rules/ink.gd")
+const DeckBuilderScript = preload("res://scripts/rules/deck_builder.gd")
+const DeckMenuScript = preload("res://scripts/ui/deck_menu.gd")
+const MAIN_MENU_SCENE_PATH: String = "res://scenes/menu/main_menu.tscn"
 const DoorPanelScene: PackedScene = preload("res://scenes/explore/door_panel.tscn")
 const BATTLE_SCENE: PackedScene = preload("res://scenes/battle/battle.tscn")
 const BATTLE_SCENE_PATH: String = "res://scenes/battle/battle.tscn"
@@ -227,10 +230,27 @@ func _move_enemies(delta: float, grace_active: bool) -> bool:
 		)
 		marker.position = step.position
 		if step.contact:
+			if not _profile_deck_can_battle():
+				DeckMenuScript.return_scene_path = EXPLORE_SCENE_PATH
+				get_tree().change_scene_to_file("res://scenes/menu/deck_menu.tscn")
+				return true
 			ExploreRunScript.begin_battle(enemy_id, _player.get_global_rect().get_center())
 			_open_battle()
 			return true
 	return false
+
+
+func _profile_deck_can_battle() -> bool:
+	var profile: ProfileScript = ProfileScript.shared()
+	var builder: DeckBuilder = DeckBuilderScript.new(
+		profile.collection,
+		profile.deck,
+		int(_balance.get_value("cards.zero_cost")),
+		int(_balance.get_value("player.card_points_start")),
+		float(_balance.get_value("deck.min_points_ratio")),
+		profile.card_point_upgrades * int(_balance.get_value("player.card_points_per_level"))
+	) as DeckBuilder
+	return builder.can_battle()
 
 
 func _recover_puddle() -> void:

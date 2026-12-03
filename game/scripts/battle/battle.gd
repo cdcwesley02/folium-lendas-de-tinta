@@ -157,7 +157,7 @@ func _ready() -> void:
 	var cards_lost: int = int(balance.get_value("reload.cards_lost"))
 	var min_cards: int = int(balance.get_value("reload.min_cards"))
 
-	_player.deck = DeckScript.new(BattleDecksScript.starting(_profile.deck), cards_lost, min_cards)
+	_player.deck = DeckScript.new(BattleDecksScript.starting(_profile.deck, _profile.collection), cards_lost, min_cards)
 	_player.move_speed = float(balance.get_value("player.move_speed"))
 	_player.reload_hold_seconds = hold_seconds
 

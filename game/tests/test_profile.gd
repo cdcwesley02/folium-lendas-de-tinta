@@ -15,25 +15,24 @@ func _init(runner: SceneTree) -> void:
 
 func test_default_profile_owns_starting_deck_and_extras() -> void:
 	var profile: ProfileScript = ProfileScript.new_default(_balance)
-	var counts: Dictionary = _balance.get_value("starting_deck")
-	var starting_deck: Dictionary = {}
-	for number: String in counts:
-		starting_deck[number] = int(counts[number])
-	var collection: Dictionary = starting_deck.duplicate()
-	collection["6"] += 1
-	collection["8"] += 2
-	collection["9"] += 2
-	_runner.assert_eq(profile.deck, starting_deck, "Deck novo usa starting_deck")
-	_runner.assert_eq(profile.collection, collection, "Coleção inclui as cartas extras")
-	_runner.assert_true(profile.discovered_combos.is_empty(), "Perfil novo não conhece combos")
+	var expected_deck: Dictionary = _int_counts(_balance.get_value("starting_deck"))
+	var expected_collection: Dictionary = expected_deck.duplicate()
+	var extras: Dictionary = _balance.get_value("collection.extra")
+	for number: String in extras:
+		expected_collection[number] += int(extras[number])
+	var deck_numbers: Dictionary = _counts_for_ids(profile.deck, profile.collection)
+	var collection_numbers: Dictionary = _counts_for_ids(_ids(profile.collection), profile.collection)
+	_runner.assert_eq(deck_numbers, expected_deck, "Deck novo usa starting_deck")
+	_runner.assert_eq(collection_numbers, expected_collection, "Colecao inclui cartas extras")
+	_runner.assert_true(profile.discovered_combos.is_empty(), "Perfil novo nao conhece combos")
 
 
 func test_save_and_load_keep_the_profile_data() -> void:
 	_remove_test_file()
 	var profile: ProfileScript = ProfileScript.new_default(_balance)
 	_runner.assert_eq(profile.save(TEST_PATH), OK, "Grava perfil inicial")
-	profile.collection["3"] += 2
-	profile.deck["9"] += 1
+	profile.collection.append({"id": "test_card", "number": 3})
+	profile.deck.append("test_card")
 	profile.discover("folium")
 	profile.discover("finis")
 	profile.level = 4
@@ -98,7 +97,7 @@ func test_invalid_deck_does_not_replace_previous_save() -> void:
 	var profile: ProfileScript = ProfileScript.new_default(_balance)
 	var original: Dictionary = profile.to_dict()
 	_runner.assert_eq(profile.save(TEST_PATH), OK, "Grava perfil válido")
-	profile.deck["3"] = int(profile.collection["3"]) + 1
+	profile.deck.append("missing_card")
 	_runner.assert_eq(profile.save(TEST_PATH), ERR_INVALID_DATA, "Deck fora da coleção é recusado")
 	_runner.assert_eq(ProfileScript.load(TEST_PATH, _balance).to_dict(), original, "Perfil válido foi preservado")
 	_remove_test_file()
@@ -110,10 +109,57 @@ func test_discover_and_count_starting_deck_points() -> void:
 	_runner.assert_true(not profile.discover("folium"), "Repetir descoberta retorna falso")
 	_runner.assert_eq(profile.discovered_combos, ["folium"], "Guarda uma única vez")
 	var zero_cost: int = int(_balance.get_value("cards.zero_cost"))
-	_runner.assert_eq(ProfileScript.deck_points(profile.deck, zero_cost), 111, "Deck inicial custa 111")
+	_runner.assert_eq(ProfileScript.deck_points(profile.deck, zero_cost, profile.collection), 111, "Deck inicial custa 111")
 	_runner.assert_eq(ProfileScript.deck_points({"0": 2, "7": 1}, 4), 15, "Custo do zero vem do parâmetro")
 
 
 func _remove_test_file() -> void:
 	if FileAccess.file_exists(TEST_PATH):
 		_runner.assert_eq(DirAccess.remove_absolute(ProjectSettings.globalize_path(TEST_PATH)), OK, "Remove arquivo de teste")
+
+
+func test_legacy_counts_migrate_to_individual_cards_and_save_new_format() -> void:
+	var old_data: Dictionary = ProfileScript.new_default(_balance).to_dict()
+	var old_collection: Dictionary = _int_counts(_balance.get_value("starting_deck"))
+	var old_deck: Dictionary = old_collection.duplicate()
+	var extras: Dictionary = _balance.get_value("collection.extra")
+	for number: String in extras:
+		old_collection[number] += int(extras[number])
+	old_data["collection"] = old_collection
+	old_data["deck"] = old_deck
+	var migrated: ProfileScript = ProfileScript.from_dict(old_data)
+	_runner.assert_eq(migrated.collection.size(), 25, "Migra total de cartas sem perdas")
+	_runner.assert_eq(_counts_for_ids(_ids(migrated.collection), migrated.collection), old_collection, "Migra os numeros da colecao")
+	_runner.assert_eq(_counts_for_ids(migrated.deck, migrated.collection), old_deck, "Migra numeros do deck")
+	_runner.assert_true(migrated.to_dict()["collection"] is Array, "Salva colecao no formato novo")
+	_runner.assert_true(migrated.to_dict()["deck"] is Array, "Salva deck como ids")
+	_remove_test_file()
+	_runner.assert_eq(migrated.save(TEST_PATH), OK, "Salva perfil migrado")
+	var reloaded: ProfileScript = ProfileScript.load(TEST_PATH, _balance)
+	_runner.assert_true(reloaded.to_dict()["collection"] is Array, "Reabre colecao no formato novo")
+	_runner.assert_true(reloaded.to_dict()["deck"] is Array, "Reabre deck como ids")
+	_remove_test_file()
+
+
+func _ids(cards: Array[Dictionary]) -> Array[String]:
+	var result: Array[String] = []
+	for card: Dictionary in cards:
+		result.append(str(card["id"]))
+	return result
+
+
+func _counts_for_ids(ids: Array[String], cards: Array[Dictionary]) -> Dictionary:
+	var result: Dictionary = {}
+	for card_id: String in ids:
+		for card: Dictionary in cards:
+			if card["id"] == card_id:
+				var number: String = str(card["number"])
+				result[number] = int(result.get(number, 0)) + 1
+	return result
+
+
+func _int_counts(counts: Dictionary) -> Dictionary:
+	var result: Dictionary = {}
+	for number: String in counts:
+		result[number] = int(counts[number])
+	return result

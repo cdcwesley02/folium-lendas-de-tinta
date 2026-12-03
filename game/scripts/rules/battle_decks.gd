@@ -4,11 +4,13 @@ extends RefCounted
 const CardScript = preload("res://scripts/rules/card.gd")
 
 
-static func starting(counts: Dictionary) -> Array[CardScript]:
+static func starting(deck_ids: Array[String], collection: Array[Dictionary]) -> Array[CardScript]:
 	var cards: Array[CardScript] = []
-	for key: String in counts:
-		for index: int in range(int(counts[key])):
-			cards.append(CardScript.new(int(key)))
+	for card_id: String in deck_ids:
+		for owned_card: Dictionary in collection:
+			if str(owned_card["id"]) == card_id:
+				cards.append(CardScript.new(int(owned_card["number"])))
+				break
 	return cards
 
 

@@ -5,6 +5,7 @@ const CardScript = preload("res://scripts/rules/card.gd")
 const DeckBuilderScript = preload("res://scripts/rules/deck_builder.gd")
 const ProfileScript = preload("res://scripts/rules/profile.gd")
 const MAIN_MENU_SCENE: String = "res://scenes/menu/main_menu.tscn"
+static var return_scene_path: String = MAIN_MENU_SCENE
 
 const TEXT_COLOR: Color = Color(0.91, 0.93, 0.96, 1.0)
 const MUTED_COLOR: Color = Color(0.64, 0.7, 0.78, 1.0)
@@ -153,18 +154,24 @@ func _set_notice(message: String, is_error: bool) -> void:
 func _save_and_return() -> void:
 	if not _builder.can_battle():
 		return
-	var previous_deck: Dictionary = _profile.deck.duplicate()
+	var previous_deck: Array[String] = _profile.deck.duplicate()
 	_profile.deck = _builder.to_counts()
 	var error: Error = _profile.save()
 	if error != OK:
 		_profile.deck = previous_deck
 		_set_notice("Falha ao salvar o deck: %s" % error_string(error), true)
 		return
-	_return_to_menu()
+	_leave_editor()
 
 
 func _return_to_menu() -> void:
-	get_tree().change_scene_to_file(MAIN_MENU_SCENE)
+	_leave_editor()
+
+
+func _leave_editor() -> void:
+	var destination: String = return_scene_path
+	return_scene_path = MAIN_MENU_SCENE
+	get_tree().change_scene_to_file(destination)
 
 
 func _unhandled_input(event: InputEvent) -> void:

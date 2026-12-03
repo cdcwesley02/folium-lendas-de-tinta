@@ -36,7 +36,7 @@ func test_remove_subtracts_points_and_empty_remove_changes_nothing() -> void:
 	_runner.assert_true(builder.remove(4), "Deve remover carta presente")
 	_runner.assert_eq(builder.points(), 0, "Remover deve subtrair pontos")
 	_runner.assert_true(not builder.remove(4), "Remover carta ausente deve falhar")
-	_runner.assert_eq(builder.to_counts(), {}, "Remoção vazia não deve alterar contagens")
+	_runner.assert_eq(builder.to_counts(), [], "Remocao vazia nao altera ids")
 
 
 func test_can_battle_requires_half_limit_and_at_least_one_card() -> void:
@@ -54,22 +54,24 @@ func test_can_battle_requires_half_limit_and_at_least_one_card() -> void:
 
 func test_over_limit_loaded_deck_cannot_battle_but_can_be_repaired() -> void:
 	var profile: Profile = ProfileScript.new_default(BalanceScript.new())
-	var loaded_deck: Dictionary = profile.deck.duplicate()
-	loaded_deck["9"] = 3
-	var builder: DeckBuilder = _builder(profile.collection, loaded_deck)
-	_runner.assert_eq(builder.points(), 129, "Deck carregado deve reproduzir o excesso")
-	_runner.assert_true(not builder.can_battle(), "Deck acima do limite não pode batalhar")
-	_runner.assert_true(builder.remove(9), "Deve permitir corrigir removendo carta")
-	_runner.assert_eq(builder.points(), 120, "Remoção deve reduzir o deck até o limite")
+	for card_id: String in profile.deck:
+		for index: int in range(profile.collection.size()):
+			if profile.collection[index]["id"] == card_id and int(profile.collection[index]["number"]) == 5:
+				profile.collection[index]["number"] = 9
+	var builder: DeckBuilder = DeckBuilderScript.new(profile.collection, profile.deck, 10, 120) as DeckBuilder
+	_runner.assert_eq(builder.points(), 127, "Deck carregado reproduz excesso apos melhorias")
+	_runner.assert_true(not builder.can_battle(), "Deck acima do limite nao pode batalhar")
+	_runner.assert_true(builder.remove(9), "Permite corrigir removendo carta")
+	_runner.assert_eq(builder.points(), 118, "Remocao reduz o deck abaixo do limite")
 	_runner.assert_true(builder.can_battle(), "Deck corrigido pode batalhar")
 
 
-func test_to_counts_returns_profile_format_without_exposing_state() -> void:
+func test_to_counts_returns_ids_without_exposing_state() -> void:
 	var builder: DeckBuilder = _builder({"2": 3}, {"2": 2})
-	var counts: Dictionary = builder.to_counts()
-	_runner.assert_eq(counts, {"2": 2}, "Contagens devem usar chaves textuais")
-	counts["2"] = 0
-	_runner.assert_eq(builder.count_in_deck(2), 2, "Contagens retornadas não devem expor o estado")
+	var ids: Array[String] = builder.to_counts()
+	_runner.assert_eq(ids.size(), 2, "Deck retorna ids de cartas individuais")
+	ids.clear()
+	_runner.assert_eq(builder.count_in_deck(2), 2, "Ids retornados nao expoem estado")
 
 
 func test_builder_applies_level_point_limit_bonus() -> void:
@@ -80,5 +82,5 @@ func test_builder_applies_level_point_limit_bonus() -> void:
 	_runner.assert_true(not builder.add(9), "Limite efetivo recusa passar de 130 pontos")
 
 
-func _builder(collection: Dictionary, deck: Dictionary) -> DeckBuilder:
+func _builder(collection: Variant, deck: Variant) -> DeckBuilder:
 	return DeckBuilderScript.new(collection, deck, 10, 120) as DeckBuilder

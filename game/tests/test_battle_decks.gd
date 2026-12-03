@@ -11,7 +11,7 @@ func _init(runner: SceneTree) -> void:
 
 
 func test_starting_deck_expands_card_counts() -> void:
-	var cards: Array[CardScript] = BattleDecksScript.starting({"0": 2.0, "1": 0.0, "7": 1.0})
+	var cards: Array[CardScript] = BattleDecksScript.starting(["a1", "a2", "c"], [{"id": "a1", "number": 0}, {"id": "a2", "number": 0}, {"id": "b", "number": 1}, {"id": "c", "number": 7}])
 	var numbers: Array[int] = []
 	for card: CardScript in cards:
 		numbers.append(card.number)
