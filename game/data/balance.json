@@ -39,7 +39,9 @@
     "min_cards": 5
   },
   "run": {
-    "start_door_card": "batalha"
+    "start_door_card": "batalha",
+    "first_room_enemies": 2,
+    "second_room_enemies": 1
   },
   "combos": {
     "folium": [1, 9],

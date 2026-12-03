@@ -14,6 +14,8 @@ const EnemyAIScript = preload("res://scripts/battle/enemy_ai.gd")
 const HUDScript = preload("res://scripts/ui/hud.gd")
 const HUDScene: PackedScene = preload("res://scenes/battle/hud.tscn")
 const MAIN_MENU_SCENE: String = "res://scenes/menu/main_menu.tscn"
+const EXPLORE_SCENE: String = "res://scenes/explore/explore.tscn"
+const ExploreRunScript = preload("res://scripts/explore/explore_run.gd")
 const STUN_TINT: Color = Color(0.85, 0.5, 1.0)
 const STRIKE_DISTANCE: float = 50.0
 const STRIKE_SECONDS: float = 0.25
@@ -24,6 +26,7 @@ const HIT_FLASH_COLOR: Color = Color(1.0, 0.19, 0.19)
 static var _discovery_save_pending: bool = false
 
 @export var attack_reach: float = 110.0
+@export_file("*.tscn") var return_scene_path: String = MAIN_MENU_SCENE
 
 @onready var _player: PlayerScript = $Player
 @onready var _enemy: EnemyScript = $Enemy
@@ -119,7 +122,9 @@ func _physics_process(delta: float) -> void:
 	_enemy_linger.tick(delta)
 	if _result.visible:
 		if Input.is_action_just_pressed("attack"):
-			get_tree().change_scene_to_file(MAIN_MENU_SCENE)
+			if return_scene_path == EXPLORE_SCENE:
+				ExploreRunScript.finish_battle(_enemy_state.hp <= 0.0)
+			get_tree().change_scene_to_file(return_scene_path)
 		else:
 			_update_view()
 		return
@@ -158,7 +163,7 @@ func _play_cards(attacker: FighterScript, target: FighterScript, cards: Array[Ca
 			cards, _combo_bands, _combo_multiplier, _triple_bonus, _vacuum_damage
 		)
 		attacker.play_combo(cards, combo, target, _combo_seconds, _stun_seconds)
-		if attacker == _player_state and _record_discovery(combo.name):
+		if attacker == _player_state and return_scene_path != EXPLORE_SCENE and _record_discovery(combo.name):
 			_hud.show_discovery(combo.name)
 
 

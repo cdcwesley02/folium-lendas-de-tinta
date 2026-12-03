@@ -1,0 +1,220 @@
+extends Control
+
+const BalanceScript = preload("res://scripts/rules/balance.gd")
+const DoorCardScript = preload("res://scripts/rules/door_card.gd")
+const DoorScript = preload("res://scripts/rules/door.gd")
+const ExploreRunScript = preload("res://scripts/explore/explore_run.gd")
+const DoorPanelScene: PackedScene = preload("res://scenes/explore/door_panel.tscn")
+const BATTLE_SCENE: PackedScene = preload("res://scenes/battle/battle.tscn")
+const BATTLE_SCENE_PATH: String = "res://scenes/battle/battle.tscn"
+const EXPLORE_SCENE_PATH: String = "res://scenes/explore/explore.tscn"
+const PLAYER_SIZE: Vector2 = Vector2(30, 36)
+const ENEMY_SIZE: Vector2 = Vector2(42, 42)
+
+@onready var _world: Control = $World
+@onready var _header: Label = $Header
+@onready var _status: Label = $Status
+@onready var _notice: Label = $Notice
+
+var _balance: BalanceScript
+var _player: ColorRect
+var _floor_rect: Rect2
+var _enemy_markers: Dictionary = {}
+var _world_objects: Array[Control] = []
+var _door_marker: ColorRect
+var _chest_marker: ColorRect
+var _door_panel: DoorPanel
+var _move_speed: float
+
+
+func _ready() -> void:
+	_balance = BalanceScript.new()
+	if not ExploreRunScript.active:
+		ExploreRunScript.start(_balance)
+	_move_speed = float(_balance.get_value("player.move_speed"))
+	var viewport_size: Vector2 = get_viewport_rect().size
+	_floor_rect = Rect2(Vector2(40, 104), Vector2(viewport_size.x - 80, viewport_size.y - 160))
+	_create_floor()
+	_build_room()
+	_apply_door_protection()
+	_update_hud()
+
+
+func _physics_process(delta: float) -> void:
+	if is_instance_valid(_door_panel):
+		return
+	var direction: Vector2 = Input.get_vector("move_left", "move_right", "move_up", "move_down")
+	if direction != Vector2.ZERO:
+		_player.position += direction * _move_speed * delta
+		_player.position = _player.position.clamp(_floor_rect.position, _floor_rect.end - _player.size)
+		_check_enemy_contact()
+		if not ExploreRunScript.active:
+			return
+	if Input.is_action_just_pressed("attack"):
+		_interact()
+	_update_hud()
+
+
+func _create_floor() -> void:
+	var floor: ColorRect = ColorRect.new()
+	floor.name = "MapFloor"
+	floor.position = _floor_rect.position
+	floor.size = _floor_rect.size
+	floor.color = Color(0.11, 0.14, 0.16, 1.0)
+	floor.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_world.add_child(floor)
+
+
+func _build_room() -> void:
+	for item: Control in _world_objects:
+		if is_instance_valid(item):
+			_world.remove_child(item)
+			item.queue_free()
+	_world_objects.clear()
+	_enemy_markers.clear()
+	_door_marker = null
+	_chest_marker = null
+	_player = _make_marker("VOCÊ", PLAYER_SIZE, Color(0.33, 0.75, 0.96, 1.0))
+	_player.position = Vector2(_floor_rect.position.x + 24.0, _floor_rect.get_center().y - PLAYER_SIZE.y * 0.5)
+	_add_world_object(_player)
+	var room_title: String = "Sala %d" % ExploreRunScript.room_number
+	if ExploreRunScript.room_number == 1:
+		room_title += " — Batalha"
+	elif ExploreRunScript.room_type == DoorCardScript.RoomType.TREASURE:
+		room_title += " — Tesouro"
+	else:
+		room_title += " — Batalha"
+	_header.text = "Exploração · %s" % room_title
+	if ExploreRunScript.enemies_remaining > 0:
+		for enemy_id: int in range(ExploreRunScript.enemy_total):
+			if ExploreRunScript.defeated_enemy_ids.has(enemy_id):
+				continue
+			var marker: ColorRect = _make_marker("E%d" % (enemy_id + 1), ENEMY_SIZE, Color(0.91, 0.31, 0.28, 1.0))
+			var fraction: float = float(enemy_id + 1) / float(ExploreRunScript.enemy_total + 1)
+			marker.position = Vector2(
+				_floor_rect.position.x + _floor_rect.size.x * 0.68 - ENEMY_SIZE.x * 0.5,
+				_floor_rect.position.y + _floor_rect.size.y * fraction - ENEMY_SIZE.y * 0.5
+			)
+			_enemy_markers[enemy_id] = marker
+			_add_world_object(marker)
+	if ExploreRunScript.room_number == 1 and ExploreRunScript.enemies_remaining == 0:
+		_door_marker = _make_marker("PORTA", Vector2(78, 54), Color(0.38, 0.72, 0.52, 1.0))
+		_door_marker.position = Vector2(
+			_floor_rect.end.x - _door_marker.size.x - 20,
+			_floor_rect.get_center().y - _door_marker.size.y * 0.5
+		)
+		_add_world_object(_door_marker)
+	if ExploreRunScript.room_number == 2 and ExploreRunScript.room_type == DoorCardScript.RoomType.TREASURE:
+		if not ExploreRunScript.chest_opened:
+			_chest_marker = _make_marker("BAÚ", Vector2(66, 48), Color(0.84, 0.62, 0.23, 1.0))
+			_chest_marker.position = Vector2(
+				_floor_rect.position.x + _floor_rect.size.x * 0.67,
+				_floor_rect.get_center().y - _chest_marker.size.y * 0.5
+			)
+			_add_world_object(_chest_marker)
+
+
+func _make_marker(text: String, marker_size: Vector2, marker_color: Color) -> ColorRect:
+	var marker: ColorRect = ColorRect.new()
+	marker.size = marker_size
+	marker.color = marker_color
+	marker.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var label: Label = Label.new()
+	label.text = text
+	label.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	label.add_theme_color_override("font_color", Color(0.035, 0.055, 0.075, 1.0))
+	label.add_theme_font_size_override("font_size", 12 if marker_size.x < 50 else 14)
+	label.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	marker.add_child(label)
+	return marker
+
+
+func _add_world_object(item: Control) -> void:
+	_world.add_child(item)
+	_world_objects.append(item)
+
+
+func _check_enemy_contact() -> void:
+	for enemy_id: int in _enemy_markers:
+		var marker: ColorRect = _enemy_markers[enemy_id]
+		if _player.get_global_rect().get_center().distance_to(marker.get_global_rect().get_center()) <= 38.0:
+			ExploreRunScript.begin_battle(enemy_id)
+			_open_battle()
+			return
+
+
+func _interact() -> void:
+	if ExploreRunScript.room_number == 1 and ExploreRunScript.enemies_remaining == 0:
+		if _door_marker != null and _near_marker(_door_marker, 88.0):
+			_apply_door_protection()
+			_open_door_panel()
+		return
+	if ExploreRunScript.room_number == 2 and _chest_marker != null and _near_marker(_chest_marker, 76.0):
+		ExploreRunScript.chest_opened = true
+		ExploreRunScript.reward_complete = true
+		ExploreRunScript.notice = "Sala concluída."
+		_build_room()
+	_update_hud()
+
+
+func _near_marker(marker: Control, radius: float) -> bool:
+	return _player.get_global_rect().get_center().distance_to(marker.get_global_rect().get_center()) <= radius
+
+
+func _open_battle() -> void:
+	var battle: Node = BATTLE_SCENE.instantiate()
+	battle.set("return_scene_path", EXPLORE_SCENE_PATH)
+	var tree: SceneTree = get_tree()
+	var old_scene: Node = tree.current_scene
+	tree.root.add_child(battle)
+	tree.current_scene = battle
+	old_scene.queue_free()
+
+
+func _open_door_panel() -> void:
+	var panel: DoorPanel = DoorPanelScene.instantiate() as DoorPanel
+	panel.configure(ExploreRunScript.door_hand)
+	panel.confirmed.connect(_confirm_door)
+	panel.tree_exited.connect(_on_door_panel_closed)
+	_door_panel = panel
+	add_child(panel)
+
+
+func _confirm_door(destination: Dictionary) -> void:
+	_door_panel = null
+	ExploreRunScript.enter_second_room(int(destination["room_type"]))
+	_build_room()
+	_apply_door_protection()
+	_update_hud()
+
+
+func _on_door_panel_closed() -> void:
+	_door_panel = null
+
+
+func _apply_door_protection() -> void:
+	if ExploreRunScript.ensure_not_stuck():
+		ExploreRunScript.notice = "Carta de emergência: Batalha."
+
+
+func _update_hud() -> void:
+	var door_names: PackedStringArray = []
+	for card: DoorCardScript in ExploreRunScript.door_hand.cards():
+		door_names.append(card.room_name())
+	var room_detail: String = "Tesouro" if ExploreRunScript.room_type == DoorCardScript.RoomType.TREASURE else "Batalha"
+	var room_text: String = "Sala %d — %s" % [ExploreRunScript.room_number, room_detail]
+	_status.text = "%s    Portas: %s    Inimigos: %d" % [
+		room_text, ", ".join(door_names), ExploreRunScript.enemies_remaining,
+	]
+	_notice.text = ExploreRunScript.notice
+	_notice.visible = not _notice.text.is_empty()
+
+
+func _unhandled_input(event: InputEvent) -> void:
+	if event.is_action_pressed("ui_cancel") and is_instance_valid(_door_panel):
+		_door_panel._cancel_selection()
+		var viewport: Viewport = get_viewport()
+		if viewport != null:
+			viewport.set_input_as_handled()

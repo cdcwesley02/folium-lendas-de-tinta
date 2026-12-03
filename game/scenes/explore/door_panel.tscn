@@ -1,0 +1,72 @@
+[gd_scene load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/explore/door_panel.gd" id="1_panel"]
+
+[node name="DoorPanel" type="Control"]
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+script = ExtResource("1_panel")
+
+[node name="Overlay" type="ColorRect" parent="."]
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 1
+color = Color(0.02, 0.03, 0.05, 0.78)
+
+[node name="Center" type="CenterContainer" parent="."]
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+
+[node name="Panel" type="PanelContainer" parent="Center"]
+custom_minimum_size = Vector2(560, 400)
+layout_mode = 2
+
+[node name="Content" type="VBoxContainer" parent="Center/Panel"]
+layout_mode = 2
+theme_override_constants/separation = 12
+
+[node name="Title" type="Label" parent="Center/Panel/Content"]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.686, 0.9, 0.961, 1)
+theme_override_font_sizes/font_size = 28
+text = "Escolha uma porta"
+horizontal_alignment = 1
+
+[node name="Cards" type="VBoxContainer" parent="Center/Panel/Content"]
+layout_mode = 2
+theme_override_constants/separation = 8
+
+[node name="Preview" type="Label" parent="Center/Panel/Content"]
+custom_minimum_size = Vector2(0, 52)
+layout_mode = 2
+theme_override_font_sizes/font_size = 18
+text = "Escolha uma carta para ver o destino."
+horizontal_alignment = 1
+vertical_alignment = 1
+
+[node name="Actions" type="HBoxContainer" parent="Center/Panel/Content"]
+layout_mode = 2
+alignment = 1
+theme_override_constants/separation = 12
+
+[node name="Confirm" type="Button" parent="Center/Panel/Content/Actions"]
+custom_minimum_size = Vector2(190, 50)
+layout_mode = 2
+theme_override_font_sizes/font_size = 20
+text = "Confirmar"
+disabled = true
+
+[node name="Cancel" type="Button" parent="Center/Panel/Content/Actions"]
+custom_minimum_size = Vector2(190, 50)
+layout_mode = 2
+theme_override_font_sizes/font_size = 20
+text = "Cancelar"
