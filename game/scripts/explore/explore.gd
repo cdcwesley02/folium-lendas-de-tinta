@@ -17,6 +17,7 @@ const ChestScene: PackedScene = preload("res://scenes/explore/chest.tscn")
 const ShopPanelScene: PackedScene = preload("res://scenes/explore/shop_panel.tscn")
 const MapPanelScene: PackedScene = preload("res://scenes/explore/map_panel.tscn")
 const ChapterMapScript = preload("res://scripts/rules/chapter_map.gd")
+const DoorGestureScript = preload("res://scripts/explore/door_gesture.gd")
 const BATTLE_SCENE: PackedScene = preload("res://scenes/battle/battle.tscn")
 const BATTLE_SCENE_PATH: String = "res://scenes/battle/battle.tscn"
 const EXPLORE_SCENE_PATH: String = "res://scenes/explore/explore.tscn"
@@ -43,10 +44,12 @@ var _shop_marker: ColorRect
 var _puddle_marker: Polygon2D
 var _box_markers: Array[ColorRect] = []
 var _door_panel: DoorPanel
+var _door_gesture: DoorGestureScript
 var _shop_panel: Control
 var _map_panel: Control
 var _chapter_map: ChapterMapScript
 var _selected_map_room_id: int = -1
+var _door_skip_triggered: bool = false
 var _move_speed: float
 var _enemy_sight: float
 var _enemy_wander_speed: float
@@ -88,13 +91,35 @@ func _ready() -> void:
 	var viewport_size: Vector2 = get_viewport_rect().size
 	_floor_rect = Rect2(Vector2(40, 104), Vector2(viewport_size.x - 80, viewport_size.y - 160))
 	_create_floor()
+	_door_gesture = DoorGestureScript.new()
+	_door_gesture.configure(_balance)
+	add_child(_door_gesture)
 	_build_room()
 	_apply_door_protection()
 	_update_hud()
 
 
+func _input(event: InputEvent) -> void:
+	if not is_instance_valid(_door_gesture) or not _door_gesture.is_active():
+		return
+	if event.is_action_released("attack"):
+		_door_gesture.attack_released()
+	elif event.is_action_pressed("attack") and _door_gesture.attack_pressed():
+		_door_skip_triggered = true
+
+
 func _physics_process(delta: float) -> void:
+	if _door_skip_triggered:
+		_door_skip_triggered = false
+		return
 	if is_instance_valid(_door_panel) or is_instance_valid(_shop_panel) or is_instance_valid(_map_panel):
+		return
+	if is_instance_valid(_door_gesture) and _door_gesture.is_active():
+		if not Input.is_action_pressed("attack"):
+			_door_gesture.attack_released()
+		if Input.is_action_just_pressed("attack") and Input.is_action_pressed("attack"):
+			if _door_gesture.attack_pressed():
+				return
 		return
 	var direction: Vector2 = Input.get_vector("move_left", "move_right", "move_up", "move_down")
 	if direction != Vector2.ZERO:
@@ -434,13 +459,14 @@ func _interact() -> void:
 			return
 		var destination: Dictionary = _chapter_map.room_data(nearest_door_id)
 		if int(destination["state"]) == ChapterMapScript.State.VISITED:
-			if ExploreRunScript.enter_visited_room(nearest_door_id):
-				_build_room()
-				_apply_door_protection()
-				_update_hud()
+			_door_gesture.turn_page(Callable(self, "_complete_visited_door").bind(nearest_door_id))
 			return
 		_apply_door_protection()
-		_open_door_panel(nearest_door_id)
+		var dark_door: ColorRect = _door_markers[nearest_door_id]
+		_door_gesture.play_touch(
+			_player.get_global_rect().get_center(), dark_door.get_global_rect().get_center(),
+			Callable(self, "_open_door_panel").bind(nearest_door_id)
+		)
 		return
 	if _chest_marker != null and _near_marker(_chest_marker, 76.0):
 		if ExploreRunScript.complete_treasure():
@@ -526,11 +552,31 @@ func _confirm_door(destination: Dictionary) -> void:
 	_door_panel = null
 	var target_room_id: int = _selected_map_room_id
 	_selected_map_room_id = -1
+	var target_marker: ColorRect = _door_markers.get(target_room_id)
+	var door_position: Vector2 = target_marker.get_global_rect().get_center() if is_instance_valid(target_marker) else _player.get_global_rect().get_center()
+	var card_name: String = str(destination.get("card_name", destination.get("text", "Batalha")))
+	var written_text: String = card_name
+	if str(destination["text"]) == "Chefe" and card_name != "Chefe":
+		written_text = "%s → Chefe" % card_name
+	_door_gesture.write_and_turn(
+		written_text, door_position,
+		Callable(self, "_complete_revealed_door").bind(target_room_id, destination)
+	)
+
+
+func _complete_revealed_door(target_room_id: int, destination: Dictionary) -> void:
 	if not ExploreRunScript.enter_revealed_room(target_room_id, int(destination["room_type"])):
 		ExploreRunScript.notice = "NÃ£o foi possÃ­vel entrar na sala escolhida."
 	_build_room()
 	_apply_door_protection()
 	_update_hud()
+
+
+func _complete_visited_door(target_room_id: int) -> void:
+	if ExploreRunScript.enter_visited_room(target_room_id):
+		_build_room()
+		_apply_door_protection()
+		_update_hud()
 
 
 func _on_door_panel_closed() -> void:
@@ -566,6 +612,11 @@ func _update_hud() -> void:
 
 func _unhandled_input(event: InputEvent) -> void:
 	if event.is_action_pressed("map"):
+		if is_instance_valid(_door_gesture) and _door_gesture.is_active():
+			var gesture_viewport: Viewport = get_viewport()
+			if gesture_viewport != null:
+				gesture_viewport.set_input_as_handled()
+			return
 		if is_instance_valid(_door_panel) or is_instance_valid(_shop_panel):
 			return
 		var viewport: Viewport = get_viewport()

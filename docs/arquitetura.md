@@ -27,6 +27,7 @@ game/
 - `scripts/rules/chapter_map.gd` carrega a topologia fixa do Capítulo 1 e mantém descoberta, navegação e conteúdo das salas.
 - `scripts/explore/explore_run.gd` usa o mapa real para navegação por portas, persistência de estado por sala e histórico da rota da partida.
 - `scripts/explore/map_panel.gd` desenha o mapa de salas durante a exploração; a ação `map` alterna o painel e pausa o movimento.
+- `scripts/explore/door_gesture.gd` apresenta o toque, a escrita e a virada de página da porta; o callback só troca de sala ao concluir ou pular.
 - `scripts/battle/pen_visual.gd` desenha a pena e respingos sem alterar o relógio de combate; `HUD` revela nomes de combo por letra e limpa os efeitos visuais no fim.
 - Nenhum número de balanceamento fixo no código: ler de `Balance` (`scripts/rules/balance.gd`, carrega `data/balance.json`). Regras puras recebem os valores por parâmetro/construtor para os testes não dependerem do arquivo.
 - `Profile.shared()` carrega uma instância compartilhada de `user://profile.json` para batalha, menu e caderno. Chame `save()` após mudanças que devam persistir.

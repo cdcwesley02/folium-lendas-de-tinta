@@ -15,11 +15,18 @@
 10. Tente outro caminho (o mapa tem ramificações) e chegue ao chefe. O caminho mais curto leva 5 portas.
 11. Perca de propósito: o mapa volta todo escuro na sala 1 e a poça de Tinta aparece na sala de mesmo número.
 
+## A pena (novo, só visual)
+
+12. Na batalha, veja a pena no menino e os respingos de tinta a cada golpe de carta única. A carta que você perde no choque deve borrar antes de sumir.
+13. Jogue um combo: o nome (Folium, Atramentum, Tempestas, Finis ou Vacuum) aparece letra por letra. Finis tem jato maior e três cartas iguais brilham. O inimigo também escreve o nome.
+14. Numa porta, a pena toca, as cartas viram páginas, a carta escolhida é escrita na porta e a página vira. Aperte `attack` de novo para pular. Esc/B cancela sem efeito. Porta de sala já visitada só vira a página.
+
 ## Perguntas para o playtest
 
 - O ritmo e a dificuldade da rota funcionam?
 - A economia de Tinta e DP parece clara?
 - A subida de nível, a poça e as compras ficam fáceis de entender?
+- A pena e os efeitos ajudam ou atrapalham a leitura da batalha? O gesto da porta cansa?
 - O mapa ajuda a decidir o caminho? 9 salas é pouco ou muito?
 - As cartas de porta bastam para subir de nível ou faltam?
 

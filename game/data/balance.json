@@ -55,6 +55,11 @@
     "splash_side_speed": 12,
     "splash_spread": 4
   },
+  "door": {
+    "touch_seconds": 0.25,
+    "write_seconds": 0.6,
+    "turn_seconds": 0.5
+  },
   "timing": {
     "card_seconds": 0.4,
     "card_linger_seconds": 0.6,
