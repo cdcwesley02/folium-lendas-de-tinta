@@ -10,6 +10,9 @@
   "cards": {
     "zero_cost": 10
   },
+  "deck": {
+    "min_points_ratio": 0.5
+  },
   "level": {
     "xp_first": 100,
     "xp_step": 50,
