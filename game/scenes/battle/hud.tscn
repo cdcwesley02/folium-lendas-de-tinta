@@ -147,6 +147,52 @@ theme_override_styles/fill = SubResource("StyleBox_enemy")
 step = 0.0
 show_percentage = false
 
+[node name="Stored" type="Control" parent="Carousel"]
+offset_left = 110.0
+offset_top = -25.0
+mouse_filter = 2
+
+[node name="First" type="ColorRect" parent="Carousel/Stored"]
+offset_right = 50.0
+offset_bottom = 50.0
+mouse_filter = 2
+color = Color(0.165, 0.224, 0.298, 1)
+
+[node name="Number" type="Label" parent="Carousel/Stored/First"]
+anchor_right = 1.0
+anchor_bottom = 1.0
+theme_override_font_sizes/font_size = 24
+horizontal_alignment = 1
+vertical_alignment = 1
+
+[node name="Second" type="ColorRect" parent="Carousel/Stored"]
+offset_left = 58.0
+offset_right = 108.0
+offset_bottom = 50.0
+mouse_filter = 2
+color = Color(0.165, 0.224, 0.298, 1)
+
+[node name="Number" type="Label" parent="Carousel/Stored/Second"]
+anchor_right = 1.0
+anchor_bottom = 1.0
+theme_override_font_sizes/font_size = 24
+horizontal_alignment = 1
+vertical_alignment = 1
+
+[node name="Third" type="ColorRect" parent="Carousel/Stored"]
+offset_left = 116.0
+offset_right = 166.0
+offset_bottom = 50.0
+mouse_filter = 2
+color = Color(0.165, 0.224, 0.298, 1)
+
+[node name="Number" type="Label" parent="Carousel/Stored/Third"]
+anchor_right = 1.0
+anchor_bottom = 1.0
+theme_override_font_sizes/font_size = 24
+horizontal_alignment = 1
+vertical_alignment = 1
+
 [node name="EnemyDeck" type="ColorRect" parent="."]
 anchor_left = 0.96
 anchor_top = 0.56
@@ -190,5 +236,52 @@ anchor_right = 1.0
 anchor_bottom = 1.0
 theme_override_colors/font_color = Color(0.17, 0.09, 0.065, 1)
 theme_override_font_sizes/font_size = 30
+horizontal_alignment = 1
+vertical_alignment = 1
+
+[node name="ComboAirborne" type="Control" parent="."]
+visible = false
+mouse_filter = 2
+
+[node name="First" type="ColorRect" parent="ComboAirborne"]
+mouse_filter = 2
+color = Color(0.365, 0.784, 0.894, 1)
+
+[node name="Number" type="Label" parent="ComboAirborne/First"]
+anchor_right = 1.0
+anchor_bottom = 1.0
+theme_override_colors/font_color = Color(0.05, 0.11, 0.16, 1)
+theme_override_font_sizes/font_size = 24
+horizontal_alignment = 1
+vertical_alignment = 1
+
+[node name="Second" type="ColorRect" parent="ComboAirborne"]
+mouse_filter = 2
+color = Color(0.365, 0.784, 0.894, 1)
+
+[node name="Number" type="Label" parent="ComboAirborne/Second"]
+anchor_right = 1.0
+anchor_bottom = 1.0
+theme_override_colors/font_color = Color(0.05, 0.11, 0.16, 1)
+theme_override_font_sizes/font_size = 24
+horizontal_alignment = 1
+vertical_alignment = 1
+
+[node name="Third" type="ColorRect" parent="ComboAirborne"]
+mouse_filter = 2
+color = Color(0.365, 0.784, 0.894, 1)
+
+[node name="Number" type="Label" parent="ComboAirborne/Third"]
+anchor_right = 1.0
+anchor_bottom = 1.0
+theme_override_colors/font_color = Color(0.05, 0.11, 0.16, 1)
+theme_override_font_sizes/font_size = 24
+horizontal_alignment = 1
+vertical_alignment = 1
+
+[node name="Title" type="Label" parent="ComboAirborne"]
+offset_right = 212.0
+offset_bottom = 31.0
+theme_override_font_sizes/font_size = 22
 horizontal_alignment = 1
 vertical_alignment = 1

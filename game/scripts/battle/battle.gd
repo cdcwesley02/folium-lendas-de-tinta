@@ -3,6 +3,7 @@ extends Node2D
 const BalanceScript = preload("res://scripts/rules/balance.gd")
 const BattleDecksScript = preload("res://scripts/rules/battle_decks.gd")
 const CardScript = preload("res://scripts/rules/card.gd")
+const ComboScript = preload("res://scripts/rules/combo.gd")
 const FighterScript = preload("res://scripts/rules/battle_fighter.gd")
 const DeckScript = preload("res://scripts/rules/deck.gd")
 const PlayerScript = preload("res://scripts/battle/player.gd")
@@ -33,8 +34,13 @@ var _player_state: FighterScript
 var _enemy_state: FighterScript
 var _hud: HUDScript
 var _card_seconds: float
+var _combo_seconds: float
 var _stun_seconds: float
 var _damage_multiplier: float
+var _combo_bands: Dictionary
+var _combo_multiplier: float
+var _triple_bonus: float
+var _vacuum_damage: float
 var _strike_tweens: Dictionary[CanvasItem, Tween] = {}
 var _flash_tweens: Dictionary[CanvasItem, Tween] = {}
 
@@ -51,8 +57,13 @@ func _ready() -> void:
 	_player_state.struck.connect(_animate_strike.bind(_player, _enemy, _player_shape, _enemy, _enemy.color))
 	_enemy_state.struck.connect(_animate_strike.bind(_enemy, _player, _enemy, _player_shape, _player_shape.color))
 	_card_seconds = float(balance.get_value("timing.card_seconds"))
+	_combo_seconds = float(balance.get_value("timing.combo_seconds"))
 	_stun_seconds = float(balance.get_value("timing.stun_seconds"))
 	_damage_multiplier = float(balance.get_value("damage.single_multiplier"))
+	_combo_bands = balance.get_value("combos")
+	_combo_multiplier = float(balance.get_value("damage.combo_multiplier"))
+	_triple_bonus = float(balance.get_value("damage.triple_bonus"))
+	_vacuum_damage = float(balance.get_value("damage.vacuum"))
 	var hold_seconds: float = float(balance.get_value("reload.hold_seconds"))
 	var cards_lost: int = int(balance.get_value("reload.cards_lost"))
 	var min_cards: int = int(balance.get_value("reload.min_cards"))
@@ -103,10 +114,16 @@ func _physics_process(delta: float) -> void:
 		return
 
 	var arena: Rect2 = get_viewport_rect().grow(-EnemyScript.BODY_RADIUS)
-	var player_card: CardScript = _player.step(
+	var player_cards: Array[CardScript] = _player.step(
 		delta, arena, _player_state.stun, _player_state.can_play()
 	)
-	_player_state.play(player_card, _enemy_state, _card_seconds, _stun_seconds)
+	if player_cards.size() == 1:
+		_player_state.play(player_cards[0], _enemy_state, _card_seconds, _stun_seconds)
+	elif player_cards.size() == ComboScript.CARD_COUNT:
+		var combo: ComboScript.Result = ComboScript.evaluate(
+			player_cards, _combo_bands, _combo_multiplier, _triple_bonus, _vacuum_damage
+		)
+		_player_state.play_combo(player_cards, combo, _enemy_state, _combo_seconds, _stun_seconds)
 
 	var enemy_card: CardScript = _enemy.step(
 		delta, _player.position, _enemy_state.stun, _enemy_state.can_play()
@@ -118,7 +135,7 @@ func _physics_process(delta: float) -> void:
 
 
 func _animate_strike(
-	_card: CardScript, hit: bool, attacker: Node2D, target: Node2D,
+	_cards: Array[CardScript], hit: bool, attacker: Node2D, target: Node2D,
 	attacker_body: CanvasItem, target_body: CanvasItem, target_color: Color
 ) -> void:
 	var direction: Vector2 = attacker.position.direction_to(target.position)
@@ -147,9 +164,10 @@ func _animate_strike(
 func _update_view() -> void:
 	var reload_progress: float = 0.0 if _result.visible else _player.reload_progress()
 	_hud.show_deck(_player.deck, reload_progress)
+	_hud.show_slots(_player.card_slots)
 	_hud.show_airborne(
-		_player_state.airborne_card, _player_state.airborne_progress(_card_seconds),
-		_enemy_state.airborne_card, _enemy_state.airborne_progress(_card_seconds)
+		_player_state.airborne_cards, _player_state.airborne_combo, _player_state.airborne_progress(),
+		_enemy_state.airborne_cards, _enemy_state.airborne_progress()
 	)
 	_hud.show_hp(_player_state.hp, _enemy_state.hp, _enemy.get_global_transform_with_canvas().origin)
 	_player_shape.self_modulate = STUN_TINT if _player_state.is_stunned() else Color.WHITE

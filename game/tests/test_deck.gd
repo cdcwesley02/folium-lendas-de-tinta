@@ -75,6 +75,26 @@ func test_reload_keeps_first_used_cards() -> void:
 	_runner.assert_eq(_use_all(deck), used.slice(0, 16), "Segunda recarga repõe as 16 primeiras usadas")
 
 
+func test_reserved_card_is_not_reloaded_until_marked_used() -> void:
+	var cards: Array[CardScript] = _make_cards(4)
+	var deck: DeckScript = DeckScript.new(cards, 0, MIN_CARDS)
+	var reserved: CardScript = deck.take_top()
+	_runner.assert_eq(reserved, cards[0], "Reserva retira o topo")
+	_runner.assert_eq(deck.top(), cards[1], "Topo avança ao reservar")
+	_use_all(deck)
+	deck.reload()
+	_runner.assert_eq(_use_all(deck), cards.slice(1), "Recarga exclui a carta ainda guardada")
+	deck.restore_all()
+	_runner.assert_eq(_use_all(deck), cards.slice(1), "Elixir também exclui a carta ainda guardada")
+	deck.mark_used([reserved])
+	deck.mark_used([reserved])
+	deck.reload()
+	_runner.assert_eq(
+		_use_all(deck), [cards[1], cards[2], cards[3], reserved],
+		"Carta jogada entra nas usadas uma vez, após as demais"
+	)
+
+
 func test_reload_only_from_empty_slot() -> void:
 	var deck: DeckScript = DeckScript.new(_make_cards(6), CARDS_LOST, MIN_CARDS)
 	deck.use_top()

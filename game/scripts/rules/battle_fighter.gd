@@ -1,16 +1,19 @@
 class_name BattleFighter
 extends RefCounted
 
-signal struck(card: CardScript, hit: bool)
+signal struck(cards: Array[CardScript], hit: bool)
 
 const CardScript = preload("res://scripts/rules/card.gd")
 const ClashScript = preload("res://scripts/rules/clash.gd")
 const StunScript = preload("res://scripts/rules/stun.gd")
+const ComboScript = preload("res://scripts/rules/combo.gd")
 
 var hp: float
-var airborne_card: CardScript
+var airborne_cards: Array[CardScript] = []
+var airborne_combo: ComboScript.Result
 var stun: StunScript = StunScript.new()
 var _air_time: float = 0.0
+var _air_duration: float = 0.0
 
 
 func _init(starting_hp: float) -> void:
@@ -22,25 +25,39 @@ func is_stunned() -> bool:
 
 
 func can_play() -> bool:
-	return not is_stunned() and airborne_card == null
+	return not is_stunned() and airborne_cards.is_empty()
 
 
-func airborne_progress(card_seconds: float) -> float:
-	if airborne_card == null or card_seconds <= 0.0:
+func airborne_progress() -> float:
+	if airborne_cards.is_empty() or _air_duration <= 0.0:
 		return 0.0
-	return clampf(1.0 - _air_time / card_seconds, 0.0, 1.0)
+	return clampf(1.0 - _air_time / _air_duration, 0.0, 1.0)
 
 
 func play(card: CardScript, opponent: BattleFighter, card_seconds: float, stun_seconds: float) -> void:
 	if card == null or not can_play():
 		return
+	_launch([card], opponent, card_seconds, stun_seconds)
 
-	airborne_card = card
-	_air_time = card_seconds
-	if opponent.airborne_card == null:
+
+func play_combo(
+	cards: Array[CardScript], combo: ComboScript.Result, opponent: BattleFighter,
+	combo_seconds: float, stun_seconds: float
+) -> void:
+	if not can_play() or cards.size() != ComboScript.CARD_COUNT or combo == null:
+		return
+	airborne_combo = combo
+	_launch(cards, opponent, combo_seconds, stun_seconds)
+
+
+func _launch(cards: Array[CardScript], opponent: BattleFighter, seconds: float, stun_seconds: float) -> void:
+	airborne_cards = cards.duplicate()
+	_air_time = seconds
+	_air_duration = seconds
+	if opponent.airborne_cards.is_empty():
 		return
 
-	match ClashScript.resolve([opponent.airborne_card], [card]):
+	match ClashScript.resolve(opponent.airborne_cards, airborne_cards):
 		ClashScript.INCOMING_WINS:
 			opponent._cancel_card()
 			opponent.stun.apply(stun_seconds)
@@ -54,19 +71,22 @@ func play(card: CardScript, opponent: BattleFighter, card_seconds: float, stun_s
 
 func advance(delta: float, opponent: BattleFighter, in_reach: bool, damage_multiplier: float) -> void:
 	stun.tick(delta)
-	if airborne_card == null:
+	if airborne_cards.is_empty():
 		return
 
 	_air_time -= delta
 	if _air_time > 0.0:
 		return
-	var card: CardScript = airborne_card
+	var cards: Array[CardScript] = airborne_cards
 	if in_reach:
-		opponent.hp = maxf(opponent.hp - card.number * damage_multiplier, 0.0)
+		var damage: float = airborne_combo.damage if airborne_combo != null else cards[0].number * damage_multiplier
+		opponent.hp = maxf(opponent.hp - damage, 0.0)
 	_cancel_card()
-	struck.emit(card, in_reach)
+	struck.emit(cards, in_reach)
 
 
 func _cancel_card() -> void:
-	airborne_card = null
+	airborne_cards = []
+	airborne_combo = null
 	_air_time = 0.0
+	_air_duration = 0.0

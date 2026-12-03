@@ -6,6 +6,7 @@ const CardScript = preload("res://scripts/rules/card.gd")
 var _cards: Array[CardScript]
 var _restorable: Array[CardScript]
 var _used: Array[CardScript] = []
+var _reserved: Array[CardScript] = []
 var _initial_size: int
 var _cards_lost: int
 var _min_cards: int
@@ -51,15 +52,31 @@ func prev() -> void:
 
 
 func use_top() -> CardScript:
+	var card: CardScript = take_top()
+	if card != null:
+		mark_used([card])
+	return card
+
+
+func take_top() -> CardScript:
 	if is_empty_slot():
 		return null
 
 	var card: CardScript = _cards.pop_front()
-	if card.type == CardScript.Type.ITEM:
-		_restorable.erase(card)
-	else:
-		_used.append(card)
+	_reserved.append(card)
 	return card
+
+
+func mark_used(cards: Array[CardScript]) -> void:
+	for card: CardScript in cards:
+		var reserved_index: int = _reserved.find(card)
+		if reserved_index == -1:
+			continue
+		_reserved.remove_at(reserved_index)
+		if card.type == CardScript.Type.ITEM:
+			_restorable.erase(card)
+		else:
+			_used.append(card)
 
 
 func reload() -> void:
@@ -74,5 +91,7 @@ func reload() -> void:
 
 func restore_all() -> void:
 	_cards = _restorable.duplicate()
+	for card: CardScript in _reserved:
+		_cards.erase(card)
 	_used.clear()
 	_reload_count = 0
