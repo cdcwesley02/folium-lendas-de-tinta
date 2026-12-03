@@ -1,6 +1,8 @@
 class_name BattleFighter
 extends RefCounted
 
+signal struck(card: CardScript, hit: bool)
+
 const CardScript = preload("res://scripts/rules/card.gd")
 const ClashScript = preload("res://scripts/rules/clash.gd")
 const StunScript = preload("res://scripts/rules/stun.gd")
@@ -58,9 +60,11 @@ func advance(delta: float, opponent: BattleFighter, in_reach: bool, damage_multi
 	_air_time -= delta
 	if _air_time > 0.0:
 		return
+	var card: CardScript = airborne_card
 	if in_reach:
-		opponent.hp = maxf(opponent.hp - airborne_card.number * damage_multiplier, 0.0)
+		opponent.hp = maxf(opponent.hp - card.number * damage_multiplier, 0.0)
 	_cancel_card()
+	struck.emit(card, in_reach)
 
 
 func _cancel_card() -> void:

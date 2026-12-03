@@ -58,6 +58,44 @@ func test_tie_cancels_both_cards() -> void:
 	_runner.assert_true(active.can_play() and incoming.can_play(), "Empate anula as duas sem atordoar")
 
 
+func test_struck_reports_card_and_hit_only_at_arrival() -> void:
+	var attacker: FighterScript = FighterScript.new(10.0)
+	var target: FighterScript = FighterScript.new(10.0)
+	var received_cards: Array[CardScript] = []
+	var received_hits: Array[bool] = []
+	attacker.struck.connect(func(card: CardScript, hit: bool) -> void:
+		received_cards.append(card)
+		received_hits.append(hit)
+	)
+
+	var in_reach: CardScript = CardScript.new(3)
+	attacker.play(in_reach, target, 0.5, 1.0)
+	attacker.advance(0.25, target, true, 1.0)
+	_runner.assert_true(received_cards.is_empty(), "A subida ainda não dispara o golpe")
+	attacker.advance(0.25, target, true, 1.0)
+
+	var out_of_reach: CardScript = CardScript.new(7)
+	attacker.play(out_of_reach, target, 0.5, 1.0)
+	attacker.advance(0.5, target, false, 1.0)
+	attacker.advance(0.5, target, true, 1.0)
+
+	_runner.assert_eq(received_cards, [in_reach, out_of_reach], "Golpe único para cada carta intacta")
+	_runner.assert_eq(received_hits, [true, false], "Golpe indica se o alvo estava em alcance")
+	_runner.assert_eq(target.hp, 7.0, "Só a carta em alcance causa dano")
+
+
+func test_cancelled_cards_do_not_emit_struck() -> void:
+	for incoming_number: int in [5, 7]:
+		var active: FighterScript = FighterScript.new(10.0)
+		var incoming: FighterScript = FighterScript.new(10.0)
+		var active_strikes: Array[CardScript] = []
+		active.struck.connect(func(card: CardScript, _hit: bool) -> void: active_strikes.append(card))
+		active.play(CardScript.new(5), incoming, 0.5, 1.0)
+		incoming.play(CardScript.new(incoming_number), active, 0.5, 1.0)
+		active.advance(0.5, incoming, true, 1.0)
+		_runner.assert_true(active_strikes.is_empty(), "Carta anulada ou quebrada não emite golpe")
+
+
 func test_expiration_out_of_reach_does_no_damage() -> void:
 	var attacker: FighterScript = FighterScript.new(10.0)
 	var target: FighterScript = FighterScript.new(10.0)

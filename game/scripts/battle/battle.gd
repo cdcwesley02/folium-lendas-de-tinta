@@ -11,6 +11,10 @@ const EnemyAIScript = preload("res://scripts/battle/enemy_ai.gd")
 const HUDScript = preload("res://scripts/ui/hud.gd")
 const HUDScene: PackedScene = preload("res://scenes/battle/hud.tscn")
 const STUN_TINT: Color = Color(0.85, 0.5, 1.0)
+const STRIKE_DISTANCE: float = 50.0
+const STRIKE_SECONDS: float = 0.25
+const HIT_FLASH_SECONDS: float = 0.15
+const HIT_FLASH_COLOR: Color = Color(1.0, 0.19, 0.19)
 
 @export var attack_reach: float = 110.0
 
@@ -31,6 +35,8 @@ var _hud: HUDScript
 var _card_seconds: float
 var _stun_seconds: float
 var _damage_multiplier: float
+var _strike_tweens: Dictionary[CanvasItem, Tween] = {}
+var _flash_tweens: Dictionary[CanvasItem, Tween] = {}
 
 
 func _ready() -> void:
@@ -42,6 +48,8 @@ func _ready() -> void:
 	var enemy_hp: float = float(balance.get_value("enemy.common.hp"))
 	_player_state = FighterScript.new(player_hp)
 	_enemy_state = FighterScript.new(enemy_hp)
+	_player_state.struck.connect(_animate_strike.bind(_player, _enemy, _player_shape, _enemy, _enemy.color))
+	_enemy_state.struck.connect(_animate_strike.bind(_enemy, _player, _enemy, _player_shape, _player_shape.color))
 	_card_seconds = float(balance.get_value("timing.card_seconds"))
 	_stun_seconds = float(balance.get_value("timing.stun_seconds"))
 	_damage_multiplier = float(balance.get_value("damage.single_multiplier"))
@@ -107,6 +115,33 @@ func _physics_process(delta: float) -> void:
 	if _player_state.is_stunned():
 		_player.cancel_reload()
 	_update_view()
+
+
+func _animate_strike(
+	_card: CardScript, hit: bool, attacker: Node2D, target: Node2D,
+	attacker_body: CanvasItem, target_body: CanvasItem, target_color: Color
+) -> void:
+	var direction: Vector2 = attacker.position.direction_to(target.position)
+	if direction == Vector2.ZERO:
+		direction = Vector2.RIGHT if attacker == _player else Vector2.LEFT
+
+	var previous_strike: Tween = _strike_tweens.get(attacker_body)
+	if previous_strike != null:
+		previous_strike.kill()
+	var strike: Tween = create_tween()
+	_strike_tweens[attacker_body] = strike
+	strike.tween_property(attacker_body, "offset", direction * STRIKE_DISTANCE, STRIKE_SECONDS * 0.5)
+	strike.tween_property(attacker_body, "offset", Vector2.ZERO, STRIKE_SECONDS * 0.5)
+
+	if hit:
+		var previous_flash: Tween = _flash_tweens.get(target_body)
+		if previous_flash != null:
+			previous_flash.kill()
+		target_body.set("color", HIT_FLASH_COLOR)
+		var flash: Tween = create_tween()
+		_flash_tweens[target_body] = flash
+		flash.tween_interval(HIT_FLASH_SECONDS)
+		flash.tween_callback(target_body.set.bind("color", target_color))
 
 
 func _update_view() -> void:
