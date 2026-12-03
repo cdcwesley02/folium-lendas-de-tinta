@@ -1,32 +1,90 @@
 [gd_scene load_steps=2 format=3]
 
-[ext_resource type="Script" path="res://scripts/ui/menu_back.gd" id="1_back"]
+[ext_resource type="Script" path="res://scripts/ui/deck_menu.gd" id="1_menu"]
 
 [node name="DeckMenu" type="Control"]
+anchors_preset = 15
 anchor_right = 1.0
 anchor_bottom = 1.0
-script = ExtResource("1_back")
+grow_horizontal = 2
+grow_vertical = 2
+script = ExtResource("1_menu")
 
 [node name="Background" type="ColorRect" parent="."]
+anchors_preset = 15
 anchor_right = 1.0
 anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
 mouse_filter = 2
 color = Color(0.071, 0.102, 0.141, 1)
 
-[node name="Center" type="CenterContainer" parent="."]
+[node name="Margin" type="MarginContainer" parent="."]
+anchors_preset = 15
 anchor_right = 1.0
 anchor_bottom = 1.0
+offset_left = 24.0
+offset_top = 14.0
+offset_right = -24.0
+offset_bottom = -14.0
+grow_horizontal = 2
+grow_vertical = 2
 
-[node name="Content" type="VBoxContainer" parent="Center"]
-theme_override_constants/separation = 14
+[node name="Content" type="VBoxContainer" parent="Margin"]
+layout_mode = 2
+theme_override_constants/separation = 8
 
-[node name="Title" type="Label" parent="Center/Content"]
+[node name="Title" type="Label" parent="Margin/Content"]
+layout_mode = 2
 theme_override_colors/font_color = Color(0.686, 0.9, 0.961, 1)
-theme_override_font_sizes/font_size = 40
+theme_override_font_sizes/font_size = 36
 text = "Montar deck"
 horizontal_alignment = 1
 
-[node name="Back" type="Button" parent="Center/Content"]
-custom_minimum_size = Vector2(300, 54)
+[node name="Points" type="Label" parent="Margin/Content"]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.91, 0.93, 0.96, 1)
 theme_override_font_sizes/font_size = 22
+text = "Pontos: —/— (mín. —)   •   Cartas: —"
+horizontal_alignment = 1
+
+[node name="Columns" type="HBoxContainer" parent="Margin/Content"]
+layout_mode = 2
+size_flags_vertical = 3
+theme_override_constants/separation = 24
+
+[node name="Collection" type="VBoxContainer" parent="Margin/Content/Columns"]
+layout_mode = 2
+size_flags_horizontal = 3
+size_flags_vertical = 3
+theme_override_constants/separation = 5
+
+[node name="Deck" type="VBoxContainer" parent="Margin/Content/Columns"]
+layout_mode = 2
+size_flags_horizontal = 3
+size_flags_vertical = 3
+theme_override_constants/separation = 5
+
+[node name="Notice" type="Label" parent="Margin/Content"]
+layout_mode = 2
+theme_override_colors/font_color = Color(1, 0.38, 0.34, 1)
+theme_override_font_sizes/font_size = 16
+text = ""
+horizontal_alignment = 1
+
+[node name="Actions" type="HBoxContainer" parent="Margin/Content"]
+layout_mode = 2
+alignment = 1
+theme_override_constants/separation = 14
+
+[node name="Save" type="Button" parent="Margin/Content/Actions"]
+custom_minimum_size = Vector2(260, 52)
+layout_mode = 2
+theme_override_font_sizes/font_size = 20
+text = "Salvar e voltar"
+
+[node name="Back" type="Button" parent="Margin/Content/Actions"]
+custom_minimum_size = Vector2(180, 52)
+layout_mode = 2
+theme_override_font_sizes/font_size = 20
 text = "Voltar"
