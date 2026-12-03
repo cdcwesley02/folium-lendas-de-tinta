@@ -73,6 +73,7 @@ func _load_data(data: Dictionary) -> bool:
 			"room_type": DoorCardScript.RoomType.BATTLE if int(id) == boss_room_id else null,
 			"defeated_enemy_ids": [],
 			"chest_opened": false,
+			"chest_color": -1,
 			"boxes_remaining": -1,
 			"rest_used": false,
 			"cleared": false,
@@ -116,6 +117,7 @@ func reset() -> void:
 		room_data["room_type"] = DoorCardScript.RoomType.BATTLE if bool(room_data["is_boss"]) else null
 		room_data["defeated_enemy_ids"] = []
 		room_data["chest_opened"] = false
+		room_data["chest_color"] = -1
 		room_data["boxes_remaining"] = -1
 		room_data["rest_used"] = false
 		room_data["cleared"] = false
@@ -177,10 +179,11 @@ func set_room_content(room_id: int, content: Dictionary) -> bool:
 		return false
 	var defeated: Variant = content.get("defeated_enemy_ids", rooms[room_id]["defeated_enemy_ids"])
 	var chest_opened: Variant = content.get("chest_opened", rooms[room_id]["chest_opened"])
+	var chest_color: Variant = content.get("chest_color", rooms[room_id]["chest_color"])
 	var boxes_remaining: Variant = content.get("boxes_remaining", rooms[room_id]["boxes_remaining"])
 	var rest_used: Variant = content.get("rest_used", rooms[room_id]["rest_used"])
 	var cleared: Variant = content.get("cleared", rooms[room_id]["cleared"])
-	if not defeated is Array or not chest_opened is bool or not boxes_remaining is int or int(boxes_remaining) < -1:
+	if not defeated is Array or not chest_opened is bool or not chest_color is int or int(chest_color) < -1 or int(chest_color) > 2 or not boxes_remaining is int or int(boxes_remaining) < -1:
 		return false
 	if not rest_used is bool or not cleared is bool:
 		return false
@@ -192,6 +195,7 @@ func set_room_content(room_id: int, content: Dictionary) -> bool:
 	var room: Dictionary = rooms[room_id]
 	room["defeated_enemy_ids"] = defeated_ids
 	room["chest_opened"] = chest_opened
+	room["chest_color"] = chest_color
 	room["boxes_remaining"] = boxes_remaining
 	room["rest_used"] = rest_used
 	room["cleared"] = cleared
@@ -205,6 +209,7 @@ func room_content(room_id: int) -> Dictionary:
 	return {
 		"defeated_enemy_ids": room["defeated_enemy_ids"],
 		"chest_opened": room["chest_opened"],
+		"chest_color": room["chest_color"],
 		"boxes_remaining": room["boxes_remaining"],
 		"rest_used": room["rest_used"],
 		"cleared": room["cleared"],

@@ -47,7 +47,6 @@
   "run": {
     "start_door_card": "batalha",
     "first_room_enemies": 2,
-    "chosen_rooms": 3,
     "chosen_room_enemies": 1
   },
   "rest": {

@@ -51,6 +51,7 @@ func test_move_to_visited_neighbor_is_free_and_content_survives_return() -> void
 	var content: Dictionary = {
 		"defeated_enemy_ids": [0, 2],
 		"chest_opened": true,
+		"chest_color": 2,
 		"boxes_remaining": 1,
 		"rest_used": true,
 		"cleared": true,
@@ -82,7 +83,7 @@ func test_reset_restores_entry_and_clears_all_room_content() -> void:
 	_runner.assert_eq(map.current_room_id, 1, "Reset volta à entrada")
 	_runner.assert_eq(map.room_data(1)["state"], ChapterMapScript.State.VISITED, "Entrada continua visitada")
 	_runner.assert_eq(map.room_data(2)["state"], ChapterMapScript.State.DARK, "Outras salas voltam ao escuro")
-	_runner.assert_eq(map.room_content(2), {"defeated_enemy_ids": [], "chest_opened": false, "boxes_remaining": -1, "rest_used": false, "cleared": false}, "Reset limpa conteúdo")
+	_runner.assert_eq(map.room_content(2), {"defeated_enemy_ids": [], "chest_opened": false, "chest_color": -1, "boxes_remaining": -1, "rest_used": false, "cleared": false}, "Reset limpa conteúdo")
 	_runner.assert_true(bool(map.room_data(9)["is_boss"]), "Reset mantém a marca do chefe")
 
 

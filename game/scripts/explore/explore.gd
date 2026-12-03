@@ -36,7 +36,7 @@ var _floor_rect: Rect2
 var _enemy_markers: Dictionary = {}
 var _enemy_wanderers: Dictionary = {}
 var _world_objects: Array[Control] = []
-var _door_marker: ColorRect
+var _door_markers: Dictionary = {}
 var _chest_marker: ColorRect
 var _rest_marker: ColorRect
 var _shop_marker: ColorRect
@@ -46,6 +46,7 @@ var _door_panel: DoorPanel
 var _shop_panel: Control
 var _map_panel: Control
 var _chapter_map: ChapterMapScript
+var _selected_map_room_id: int = -1
 var _move_speed: float
 var _enemy_sight: float
 var _enemy_wander_speed: float
@@ -61,9 +62,9 @@ var _enemy_rng: RandomNumberGenerator
 
 func _ready() -> void:
 	_balance = BalanceScript.new()
-	_chapter_map = ChapterMapScript.new()
 	if not ExploreRunScript.active:
 		ExploreRunScript.start(_balance)
+	_chapter_map = ExploreRunScript.chapter_map
 	if ExploreRunScript.reward_complete:
 		if ExploreRunScript.boss_defeated and not ExploreRunScript.ending_dialogue_started:
 			ExploreRunScript.ending_dialogue_started = true
@@ -132,13 +133,13 @@ func _build_room() -> void:
 	_enemy_markers.clear()
 	_enemy_wanderers.clear()
 	_grace_remaining = _grace_seconds
-	_door_marker = null
+	_door_markers.clear()
 	_chest_marker = null
 	_rest_marker = null
 	_shop_marker = null
 	_box_markers.clear()
 	_player = _make_marker("VOCÊ", PLAYER_SIZE, Color(0.33, 0.75, 0.96, 1.0))
-	_player.position = Vector2(_floor_rect.position.x + 24.0, _floor_rect.get_center().y - PLAYER_SIZE.y * 0.5)
+	_player.position = _entry_position()
 	_add_world_object(_player)
 	var room_title: String = "Sala %d" % ExploreRunScript.room_number
 	if ExploreRunScript.boss_room:
@@ -175,13 +176,7 @@ func _build_room() -> void:
 			_enemy_markers[enemy_id] = marker
 			_enemy_wanderers[enemy_id] = EnemyWanderScript.new(_enemy_rng, ExploreRunScript.boss_room)
 			_add_world_object(marker)
-	if ExploreRunScript.room_complete and not ExploreRunScript.reward_complete:
-		_door_marker = _make_marker("PORTA", Vector2(78, 54), Color(0.38, 0.72, 0.52, 1.0))
-		_door_marker.position = Vector2(
-			_floor_rect.end.x - _door_marker.size.x - 20,
-			_floor_rect.get_center().y - _door_marker.size.y * 0.5
-		)
-		_add_world_object(_door_marker)
+	_build_doors()
 	if ExploreRunScript.room_type == DoorCardScript.RoomType.TREASURE and not ExploreRunScript.chest_opened:
 		_chest_marker = ChestScene.instantiate() as ColorRect
 		_world.add_child(_chest_marker)
@@ -195,7 +190,7 @@ func _build_room() -> void:
 			_floor_rect.get_center().y - _rest_marker.size.y * 0.5
 		)
 		_add_world_object(_rest_marker)
-	if ExploreRunScript.room_type == DoorCardScript.RoomType.SHOP and not ExploreRunScript.room_complete:
+	if ExploreRunScript.room_type == DoorCardScript.RoomType.SHOP:
 		_shop_marker = _make_marker("LOJA", Vector2(100, 58), Color(0.68, 0.42, 0.82, 1.0))
 		_shop_marker.position = Vector2(_floor_rect.position.x + _floor_rect.size.x * 0.67, _floor_rect.get_center().y - _shop_marker.size.y * 0.5)
 		_add_world_object(_shop_marker)
@@ -232,6 +227,123 @@ func _make_marker(text: String, marker_size: Vector2, marker_color: Color) -> Co
 	label.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	marker.add_child(label)
 	return marker
+
+
+func _entry_position() -> Vector2:
+	var default_position: Vector2 = Vector2(_floor_rect.position.x + 24.0, _floor_rect.get_center().y - PLAYER_SIZE.y * 0.5)
+	if _chapter_map == null or ExploreRunScript.previous_room_id < 0:
+		return default_position
+	var current: Dictionary = _chapter_map.room_data(_chapter_map.current_room_id)
+	var previous: Dictionary = _chapter_map.room_data(ExploreRunScript.previous_room_id)
+	if current.is_empty() or previous.is_empty():
+		return default_position
+	var geometry: Dictionary = _door_geometry(ExploreRunScript.previous_room_id)
+	if geometry.is_empty():
+		return default_position
+	var direction: String = str(geometry["direction"])
+	var marker_position: Vector2 = _door_position(direction, Vector2(124.0, 66.0), int(geometry["slot"]), int(geometry["count"]))
+	var marker_center: Vector2 = marker_position + Vector2(62.0, 33.0)
+	match direction:
+		"east":
+			return Vector2(marker_center.x - PLAYER_SIZE.x - 12.0, marker_center.y - PLAYER_SIZE.y * 0.5)
+		"west":
+			return Vector2(marker_center.x + 12.0, marker_center.y - PLAYER_SIZE.y * 0.5)
+		"north":
+			return Vector2(marker_center.x - PLAYER_SIZE.x * 0.5, marker_center.y + 12.0)
+		_:
+			return Vector2(marker_center.x - PLAYER_SIZE.x * 0.5, marker_center.y - PLAYER_SIZE.y - 12.0)
+
+
+func _build_doors() -> void:
+	if _chapter_map == null:
+		return
+	var current: Dictionary = _chapter_map.room_data(_chapter_map.current_room_id)
+	var grouped: Dictionary = {"east": [], "west": [], "north": [], "south": []}
+	for neighbor_id: int in _chapter_map.neighbors(_chapter_map.current_room_id):
+		var neighbor: Dictionary = _chapter_map.room_data(neighbor_id)
+		var geometry: Dictionary = _door_geometry(neighbor_id)
+		if not geometry.is_empty():
+			grouped[str(geometry["direction"])].append(neighbor_id)
+	for direction: String in grouped:
+		var ids: Array = grouped[direction]
+		for slot: int in range(ids.size()):
+			var neighbor_id: int = int(ids[slot])
+			var neighbor: Dictionary = _chapter_map.room_data(neighbor_id)
+			var visited: bool = int(neighbor["state"]) == ChapterMapScript.State.VISITED
+			var label: String = "Sala %d" % neighbor_id
+			if visited:
+				label += "\n%s" % _room_type_name(neighbor)
+			if not _can_open_doors():
+				label += "\nTRANCADA"
+			var color: Color = Color("#3b4652") if not _can_open_doors() else Color("#428563") if visited else Color("#565a62")
+			var marker: ColorRect = _make_marker(label, Vector2(124.0, 66.0), color)
+			marker.position = _door_position(direction, marker.size, slot, ids.size())
+			marker.name = "DoorToRoom%d" % neighbor_id
+			_door_markers[neighbor_id] = marker
+			_add_world_object(marker)
+
+
+func _door_geometry(target_room_id: int) -> Dictionary:
+	if _chapter_map == null:
+		return {}
+	var current: Dictionary = _chapter_map.room_data(_chapter_map.current_room_id)
+	var target: Dictionary = _chapter_map.room_data(target_room_id)
+	if current.is_empty() or target.is_empty():
+		return {}
+	var dx: float = float(target["x"]) - float(current["x"])
+	var dy: float = float(target["y"]) - float(current["y"])
+	var direction: String = "east" if dx > 0.0 else "west" if absf(dx) >= absf(dy) else "south" if dy > 0.0 else "north"
+	if absf(dx) < absf(dy):
+		direction = "south" if dy > 0.0 else "north"
+	var grouped_ids: Array[int] = []
+	var target_slot: int = -1
+	for neighbor_id: int in _chapter_map.neighbors(_chapter_map.current_room_id):
+		var neighbor: Dictionary = _chapter_map.room_data(neighbor_id)
+		var neighbor_dx: float = float(neighbor["x"]) - float(current["x"])
+		var neighbor_dy: float = float(neighbor["y"]) - float(current["y"])
+		var neighbor_direction: String = "east" if neighbor_dx > 0.0 else "west" if absf(neighbor_dx) >= absf(neighbor_dy) else "south" if neighbor_dy > 0.0 else "north"
+		if absf(neighbor_dx) < absf(neighbor_dy):
+			neighbor_direction = "south" if neighbor_dy > 0.0 else "north"
+		if neighbor_direction != direction:
+			continue
+		if neighbor_id == target_room_id:
+			target_slot = grouped_ids.size()
+		grouped_ids.append(neighbor_id)
+	if target_slot < 0:
+		return {}
+	return {"direction": direction, "slot": target_slot, "count": grouped_ids.size()}
+
+
+func _can_open_doors() -> bool:
+	return ExploreRunScript.room_complete or ExploreRunScript.enemy_total == 0
+
+
+func _door_position(direction: String, marker_size: Vector2, slot: int, count: int) -> Vector2:
+	var separation: float = 82.0
+	var offset: float = (float(slot) - float(count - 1) * 0.5) * separation
+	match direction:
+		"east":
+			return Vector2(_floor_rect.end.x - marker_size.x - 12.0, _floor_rect.get_center().y - marker_size.y * 0.5 + offset)
+		"west":
+			return Vector2(_floor_rect.position.x + 12.0, _floor_rect.get_center().y - marker_size.y * 0.5 + offset)
+		"north":
+			return Vector2(_floor_rect.get_center().x - marker_size.x * 0.5 + offset, _floor_rect.position.y + 12.0)
+		_:
+			return Vector2(_floor_rect.get_center().x - marker_size.x * 0.5 + offset, _floor_rect.end.y - marker_size.y - 12.0)
+
+
+func _room_type_name(room: Dictionary) -> String:
+	if bool(room.get("is_boss", false)):
+		return "Chefe"
+	match int(room.get("room_type", DoorCardScript.RoomType.BATTLE)):
+		DoorCardScript.RoomType.TREASURE:
+			return "Tesouro"
+		DoorCardScript.RoomType.REST:
+			return "Descanso"
+		DoorCardScript.RoomType.SHOP:
+			return "Loja"
+		_:
+			return "Batalha"
 
 
 func _add_world_object(item: Control) -> void:
@@ -307,9 +419,28 @@ func _recover_puddle() -> void:
 
 
 func _interact() -> void:
-	if ExploreRunScript.room_complete and _door_marker != null and _near_marker(_door_marker, 88.0):
+	var nearest_door_id: int = -1
+	var nearest_distance: float = INF
+	for target_id: int in _door_markers:
+		var door_marker: ColorRect = _door_markers[target_id]
+		var distance: float = _player.get_global_rect().get_center().distance_to(door_marker.get_global_rect().get_center())
+		if distance <= 88.0 and distance < nearest_distance:
+			nearest_door_id = int(target_id)
+			nearest_distance = distance
+	if nearest_door_id >= 0:
+		if not _can_open_doors():
+			ExploreRunScript.notice = "A porta abre quando a sala estiver limpa."
+			_update_hud()
+			return
+		var destination: Dictionary = _chapter_map.room_data(nearest_door_id)
+		if int(destination["state"]) == ChapterMapScript.State.VISITED:
+			if ExploreRunScript.enter_visited_room(nearest_door_id):
+				_build_room()
+				_apply_door_protection()
+				_update_hud()
+			return
 		_apply_door_protection()
-		_open_door_panel()
+		_open_door_panel(nearest_door_id)
 		return
 	if _chest_marker != null and _near_marker(_chest_marker, 76.0):
 		if ExploreRunScript.complete_treasure():
@@ -365,9 +496,11 @@ func _open_battle() -> void:
 	old_scene.queue_free()
 
 
-func _open_door_panel() -> void:
+func _open_door_panel(target_room_id: int) -> void:
+	_selected_map_room_id = target_room_id
 	var panel: DoorPanel = DoorPanelScene.instantiate() as DoorPanel
-	panel.configure(ExploreRunScript.door_hand, ExploreRunScript.is_boss_door())
+	var target: Dictionary = _chapter_map.room_data(target_room_id)
+	panel.configure(ExploreRunScript.door_hand, bool(target["is_boss"]))
 	panel.confirmed.connect(_confirm_door)
 	panel.tree_exited.connect(_on_door_panel_closed)
 	_door_panel = panel
@@ -391,10 +524,10 @@ func _on_shop_exited() -> void:
 
 func _confirm_door(destination: Dictionary) -> void:
 	_door_panel = null
-	if bool(destination.get("boss", false)):
-		ExploreRunScript.enter_boss_room()
-	else:
-		ExploreRunScript.enter_next_room(int(destination["room_type"]))
+	var target_room_id: int = _selected_map_room_id
+	_selected_map_room_id = -1
+	if not ExploreRunScript.enter_revealed_room(target_room_id, int(destination["room_type"])):
+		ExploreRunScript.notice = "NÃ£o foi possÃ­vel entrar na sala escolhida."
 	_build_room()
 	_apply_door_protection()
 	_update_hud()
@@ -402,6 +535,7 @@ func _confirm_door(destination: Dictionary) -> void:
 
 func _on_door_panel_closed() -> void:
 	_door_panel = null
+	_selected_map_room_id = -1
 
 
 func _apply_door_protection() -> void:

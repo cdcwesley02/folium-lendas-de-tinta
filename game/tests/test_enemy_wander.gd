@@ -2,6 +2,7 @@ extends RefCounted
 
 const BalanceScript = preload("res://scripts/rules/balance.gd")
 const DoorCardScript = preload("res://scripts/rules/door_card.gd")
+const DoorScript = preload("res://scripts/rules/door.gd")
 const ExploreRunScript = preload("res://scripts/explore/explore_run.gd")
 const ExploreSceneScript = preload("res://scripts/explore/explore.gd")
 const EnemyWanderScript = preload("res://scripts/explore/enemy_wander.gd")
@@ -129,9 +130,20 @@ func test_battle_room_drops_one_door_after_last_common_enemy_only() -> void:
 	ExploreRunScript.finish_battle(true, 80.0)
 	_runner.assert_eq(ExploreRunScript.door_hand.size(), hand_size + 1, "Último inimigo comum concede uma carta de porta")
 
+	for room_id: int in [2, 3, 5, 8]:
+		var cards: Array[DoorCardScript] = ExploreRunScript.door_hand.cards()
+		if cards.is_empty():
+			ExploreRunScript.door_hand.add(DoorCardScript.new(DoorCardScript.RoomType.BATTLE))
+			cards = ExploreRunScript.door_hand.cards()
+		var card: DoorCardScript = cards[0]
+		var destination: Variant = DoorScript.new(ExploreRunScript.door_hand).confirm(card)
+		_runner.assert_true(destination is Dictionary, "Carta confirma o proximo caminho")
+		_runner.assert_true(
+			ExploreRunScript.enter_revealed_room(room_id, int(destination["room_type"])),
+			"Mapa avanca pela sala %d" % room_id
+		)
+		ExploreRunScript.room_complete = true
 	var before_boss: int = ExploreRunScript.door_hand.size()
-	ExploreRunScript.rooms_completed = ExploreRunScript.total_rooms
-	ExploreRunScript.room_complete = true
 	_runner.assert_true(ExploreRunScript.enter_boss_room(), "Preparação permite entrar no chefe")
 	ExploreRunScript.begin_battle(0)
 	ExploreRunScript.finish_battle(true, 80.0)
@@ -139,12 +151,16 @@ func test_battle_room_drops_one_door_after_last_common_enemy_only() -> void:
 
 	var room_balance: BalanceScript = BalanceScript.new()
 	ExploreRunScript.start(room_balance)
-	ExploreRunScript.rooms_completed = 1
+	ExploreRunScript.door_hand.add(DoorCardScript.new(DoorCardScript.RoomType.BATTLE))
 	ExploreRunScript.room_complete = true
 	_runner.assert_true(
-		ExploreRunScript.enter_next_room(DoorCardScript.RoomType.BATTLE),
+		ExploreRunScript.enter_revealed_room(2, DoorCardScript.RoomType.BATTLE),
 		"Partida entra em sala de batalha escolhida"
 	)
+	var hand_before_room_reward: int = ExploreRunScript.door_hand.size()
 	ExploreRunScript.begin_battle(0)
 	ExploreRunScript.finish_battle(true, 80.0)
-	_runner.assert_eq(ExploreRunScript.door_hand.size(), 2, "Sala de batalha escolhida também concede carta")
+	_runner.assert_eq(
+		ExploreRunScript.door_hand.size(), hand_before_room_reward + 1,
+		"Sala de batalha escolhida também concede carta"
+	)

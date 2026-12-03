@@ -9,14 +9,13 @@ const ProfileScript = preload("res://scripts/rules/profile.gd")
 const InkScript = preload("res://scripts/rules/ink.gd")
 const LootScript = preload("res://scripts/rules/loot.gd")
 const ShopScript = preload("res://scripts/rules/shop.gd")
+const ChapterMapScript = preload("res://scripts/rules/chapter_map.gd")
 
 static var active: bool = false
 static var room_number: int = 1
 static var room_type: int = DoorCardScript.RoomType.BATTLE
 static var boss_room: bool = false
 static var boss_defeated: bool = false
-static var chosen_rooms: int = 0
-static var total_rooms: int = 1
 static var rooms_completed: int = 0
 static var room_complete: bool = false
 static var enemy_total: int = 0
@@ -46,27 +45,31 @@ static var initial_card: DoorCardScript
 static var _balance: BalanceScript
 static var _rng: RandomNumberGenerator
 static var _emergency_granted_this_room: bool = false
+static var chapter_map: ChapterMapScript
+static var previous_room_id: int = -1
+static var shop_by_room: Dictionary = {}
 
 
 static func start(balance: BalanceScript, reset_defeats: bool = true) -> void:
 	_balance = balance
 	active = true
 	defeat_recorded = false
-	room_number = 1
+	chapter_map = ChapterMapScript.new()
+	if not chapter_map.last_error.is_empty():
+		push_error("Chapter 1 map could not load: %s" % chapter_map.last_error)
+	room_number = chapter_map.current_room_id
 	room_type = DoorCardScript.RoomType.BATTLE
 	boss_room = false
 	boss_defeated = false
-	chosen_rooms = int(balance.get_value("run.chosen_rooms"))
-	total_rooms = 1 + chosen_rooms
 	rooms_completed = 0
 	room_complete = false
 	door_hand = DoorHandScript.new(balance)
 	initial_card = door_hand.cards()[0]
 	_rng = RandomNumberGenerator.new()
 	_rng.randomize()
-	boxes_remaining = _rng.randi_range(int(balance.get_value("box.min_per_room")), int(balance.get_value("box.max_per_room")))
-	enemy_total = int(balance.get_value("run.first_room_enemies"))
-	enemies_remaining = enemy_total
+	boxes_remaining = -1
+	enemy_total = 0
+	enemies_remaining = 0
 	player_hp = ProfileScript.shared().max_hp(balance)
 	defeated_enemy_ids.clear()
 	current_enemy_id = -1
@@ -81,63 +84,130 @@ static func start(balance: BalanceScript, reset_defeats: bool = true) -> void:
 	route_name = ""
 	route_history.clear()
 	_emergency_granted_this_room = false
+	previous_room_id = -1
+	shop_by_room.clear()
 	if reset_defeats:
 		defeats = 0
 	notice = ""
+	_load_current_room()
+	_record_current_room()
 
 
-static func enter_next_room(destination_type: int) -> bool:
-	if not room_complete or reward_complete or rooms_completed >= total_rooms or is_boss_door():
+static func enter_revealed_room(room_id: int, destination_type: int) -> bool:
+	return _enter_map_room(room_id, destination_type, true)
+
+
+static func enter_visited_room(room_id: int) -> bool:
+	if chapter_map == null:
 		return false
-	room_number = rooms_completed + 1
-	room_type = destination_type
-	boss_room = false
-	room_complete = false
+	var destination: Dictionary = chapter_map.room_data(room_id)
+	if destination.is_empty() or int(destination["state"]) != ChapterMapScript.State.VISITED:
+		return false
+	return _enter_map_room(room_id, int(destination["room_type"]), false)
+
+
+static func _enter_map_room(room_id: int, destination_type: int, reveal: bool) -> bool:
+	if not active or chapter_map == null or not _can_open_doors() or reward_complete:
+		return false
+	var destination: Dictionary = chapter_map.room_data(room_id)
+	if destination.is_empty():
+		return false
+	if reveal:
+		if int(destination["state"]) != ChapterMapScript.State.DARK or not chapter_map.reveal(room_id, destination_type):
+			return false
+	elif int(destination["state"]) != ChapterMapScript.State.VISITED:
+		return false
+	var old_room_id: int = chapter_map.current_room_id
+	if not chapter_map.move_to(room_id):
+		return false
+	previous_room_id = old_room_id
+	_load_current_room()
+	_record_current_room()
+	return true
+
+
+static func _can_open_doors() -> bool:
+	return room_complete or enemy_total == 0
+
+
+static func _load_current_room() -> void:
+	var room: Dictionary = chapter_map.room_data(chapter_map.current_room_id)
+	room_number = int(room["id"])
+	room_type = int(room["room_type"])
+	boss_room = bool(room["is_boss"])
+	var content: Dictionary = chapter_map.room_content(room_number)
 	defeated_enemy_ids.clear()
+	for enemy_id: Variant in content["defeated_enemy_ids"]:
+		defeated_enemy_ids.append(int(enemy_id))
+	chest_opened = bool(content["chest_opened"])
+	chest_color = int(content.get("chest_color", -1))
+	boxes_remaining = int(content["boxes_remaining"])
+	rest_used = bool(content["rest_used"])
+	room_complete = bool(content["cleared"])
 	current_enemy_id = -1
-	chest_opened = false
-	rest_used = false
-	reward_complete = false
-	_emergency_granted_this_room = false
-	if room_type == DoorCardScript.RoomType.BATTLE:
-		enemy_total = int(_balance.get_value("run.chosen_room_enemies"))
-		boxes_remaining = _rng.randi_range(int(_balance.get_value("box.min_per_room")), int(_balance.get_value("box.max_per_room")))
+	if boss_room:
+		enemy_total = 1
+	elif room_type == DoorCardScript.RoomType.BATTLE:
+		enemy_total = int(_balance.get_value("run.first_room_enemies")) if room_number == chapter_map.start_room_id else int(_balance.get_value("run.chosen_room_enemies"))
 	else:
 		enemy_total = 0
-		boxes_remaining = 0
-	if room_type == DoorCardScript.RoomType.TREASURE:
-		chest_color = LootScript.roll_chest_color(_rng, _balance)
+	enemies_remaining = maxi(enemy_total - defeated_enemy_ids.size(), 0)
+	if room_complete:
+		enemies_remaining = 0
+	if boxes_remaining < 0:
+		boxes_remaining = _rng.randi_range(int(_balance.get_value("box.min_per_room")), int(_balance.get_value("box.max_per_room"))) if room_type == DoorCardScript.RoomType.BATTLE and not boss_room else 0
+		content["boxes_remaining"] = boxes_remaining
+		chapter_map.set_room_content(room_number, content)
+	if room_type == DoorCardScript.RoomType.TREASURE and not chest_opened:
+		if chest_color < 0:
+			chest_color = LootScript.roll_chest_color(_rng, _balance)
+			content["chest_color"] = chest_color
+			chapter_map.set_room_content(room_number, content)
 	if room_type == DoorCardScript.RoomType.SHOP:
-		shop = ShopScript.new(_rng, _balance)
-		var shop_door: DoorCardScript = door_hand.drop_for_room(false, initial_card, _rng)
-		run_cards.append("Porta %s" % shop_door.room_name())
-	enemies_remaining = enemy_total
+		if not shop_by_room.has(room_number):
+			shop_by_room[room_number] = ShopScript.new(_rng, _balance)
+			var shop_door: DoorCardScript = door_hand.drop_for_room(false, initial_card, _rng)
+			run_cards.append("Porta %s" % shop_door.room_name())
+		shop = shop_by_room[room_number]
+	reward_complete = boss_defeated
+	_emergency_granted_this_room = false
 	notice = ""
-	ensure_not_stuck()
-	if room_type == DoorCardScript.RoomType.SHOP:
-		notice = "Loja: nova carta de porta %s." % run_cards.back().trim_prefix("Porta ")
-	return true
+	if room_complete:
+		ensure_not_stuck()
+
+
+static func _record_current_room() -> void:
+	var room: Dictionary = chapter_map.room_data(chapter_map.current_room_id)
+	var label: String = "Chefe" if bool(room["is_boss"]) else _room_type_name(int(room["room_type"]))
+	route_history.append("Sala %d %s" % [int(room["id"]), label])
+	route_name = ", ".join(route_history)
+
+
+static func _room_type_name(destination_type: int) -> String:
+	match destination_type:
+		DoorCardScript.RoomType.TREASURE:
+			return "Tesouro"
+		DoorCardScript.RoomType.REST:
+			return "Descanso"
+		DoorCardScript.RoomType.SHOP:
+			return "Loja"
+		_:
+			return "Batalha"
 
 
 static func is_boss_door() -> bool:
-	return room_complete and rooms_completed >= total_rooms and not boss_room and not boss_defeated
+	if not room_complete or chapter_map == null:
+		return false
+	for neighbor_id: int in chapter_map.neighbors(chapter_map.current_room_id):
+		if bool(chapter_map.room_data(neighbor_id).get("is_boss", false)):
+			return true
+	return false
 
 
 static func enter_boss_room() -> bool:
-	if not is_boss_door():
+	if not is_boss_door() or chapter_map == null:
 		return false
-	room_number = total_rooms + 1
-	room_type = DoorCardScript.RoomType.BATTLE
-	boss_room = true
-	boxes_remaining = 0
-	room_complete = false
-	defeated_enemy_ids.clear()
-	current_enemy_id = -1
-	enemy_total = 1
-	enemies_remaining = 1
-	_emergency_granted_this_room = false
-	notice = ""
-	return true
+	return enter_revealed_room(chapter_map.boss_room_id, DoorCardScript.RoomType.BATTLE)
 
 
 static func complete_treasure() -> bool:
@@ -150,6 +220,7 @@ static func complete_treasure() -> bool:
 	)
 	player_hp += float(loot["healing"])
 	run_dp += int(loot["dp"])
+	_persist_current_room()
 	if int(loot["dp"]) > 0:
 		profile.save()
 	if int(loot["combat_number"]) > 0:
@@ -170,6 +241,7 @@ static func complete_rest() -> bool:
 	var max_hp: float = ProfileScript.shared().max_hp(_balance)
 	var heal_amount: float = max_hp * float(_balance.get_value("rest.heal_ratio"))
 	player_hp = minf(player_hp + heal_amount, max_hp)
+	_persist_current_room()
 	var dropped: DoorCardScript = door_hand.drop_for_room(false, initial_card, _rng)
 	run_cards.append("Porta %s" % dropped.room_name())
 	_complete_room("Descanso")
@@ -218,6 +290,7 @@ static func finish_battle(victory: bool, remaining_player_hp: float = -1.0) -> v
 	defeated_enemy_ids.append(current_enemy_id)
 	current_enemy_id = -1
 	enemies_remaining = maxi(enemy_total - defeated_enemy_ids.size(), 0)
+	_persist_current_room()
 	if enemies_remaining == 0 and not room_complete:
 		if boss_room:
 			_complete_room("Chefe")
@@ -236,14 +309,23 @@ static func register_defeat() -> void:
 	if not active or defeat_recorded:
 		return
 	defeat_recorded = true
-	InkScript.apply_loss(ProfileScript.shared(), _balance, room_number, battle_position)
+	InkScript.apply_loss(ProfileScript.shared(), _balance, chapter_map.current_room_id, battle_position)
 	var save_error: Error = ProfileScript.shared().save()
 	if save_error != OK:
 		push_warning("Não foi possível gravar a poça de Tinta: %s." % error_string(save_error))
 
 
 static func ensure_not_stuck() -> bool:
-	var exit_blocked: bool = room_complete and not reward_complete
+	var has_free_exit: bool = false
+	var has_dark_exit: bool = false
+	if chapter_map != null:
+		for neighbor_id: int in chapter_map.neighbors(chapter_map.current_room_id):
+			var neighbor: Dictionary = chapter_map.room_data(neighbor_id)
+			if int(neighbor["state"]) == ChapterMapScript.State.VISITED:
+				has_free_exit = true
+			else:
+				has_dark_exit = true
+	var exit_blocked: bool = room_complete and not reward_complete and not has_free_exit and has_dark_exit
 	if _emergency_granted_this_room:
 		return false
 	var granted: bool = DoorScript.ensure_not_stuck(door_hand, exit_blocked)
@@ -252,18 +334,30 @@ static func ensure_not_stuck() -> bool:
 	return granted
 
 
-static func _complete_room(route: String) -> void:
+static func _complete_room(_route: String) -> void:
 	if room_complete:
 		return
 	room_complete = true
 	rooms_completed += 1
-	route_history.append(route)
-	route_name = " -> ".join(route_history)
+	_persist_current_room()
 	if boss_room:
 		boss_defeated = true
 		reward_complete = true
 	else:
 		reward_complete = false
+
+
+static func _persist_current_room() -> void:
+	if chapter_map == null:
+		return
+	chapter_map.set_room_content(chapter_map.current_room_id, {
+		"defeated_enemy_ids": defeated_enemy_ids,
+		"chest_opened": chest_opened,
+		"chest_color": chest_color,
+		"boxes_remaining": boxes_remaining,
+		"rest_used": rest_used,
+		"cleared": room_complete,
+	})
 
 
 static func record_battle_rewards(xp: int, ink: int) -> void:
@@ -273,6 +367,7 @@ static func record_battle_rewards(xp: int, ink: int) -> void:
 
 static func consume_box() -> void:
 	boxes_remaining = maxi(boxes_remaining - 1, 0)
+	_persist_current_room()
 
 
 static func record_box_loot(loot: Dictionary) -> String:
