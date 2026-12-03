@@ -43,6 +43,7 @@ static func resolve_enemy_config(balance: BalanceScript, overrides: Dictionary =
 		deck_max = deck_min
 	return {
 		"hp": float(overrides.get("hp", balance.get_value("enemy.common.hp"))),
+		"damage": float(overrides.get("damage", balance.get_value("enemy.common.damage"))),
 		"deck_min": deck_min,
 		"deck_max": deck_max,
 		"number_min": int(overrides.get("number_min", balance.get_value("enemy.common.number_min"))),
@@ -94,7 +95,7 @@ var _enemy_config: Dictionary = {}
 
 
 func configure_enemy(
-	hp: float, deck_size: int, number_min: int, number_max: int, combo_chance: float
+	hp: float, deck_size: int, number_min: int, number_max: int, combo_chance: float, damage: float
 ) -> void:
 	_enemy_config = {
 		"hp": hp,
@@ -102,6 +103,7 @@ func configure_enemy(
 		"number_min": number_min,
 		"number_max": number_max,
 		"combo_chance": combo_chance,
+		"damage": damage,
 	}
 
 
@@ -111,6 +113,7 @@ func _ready() -> void:
 	rng.randomize()
 
 	var player_max_hp: float = float(balance.get_value("player.hp_start"))
+	var player_damage: float = float(balance.get_value("player.damage_start"))
 	var player_hp: float = starting_player_hp(
 		player_max_hp,
 		return_scene_path if ExploreRunScript.active else MAIN_MENU_SCENE,
@@ -118,8 +121,8 @@ func _ready() -> void:
 	)
 	var enemy_setup: Dictionary = resolve_enemy_config(balance, _enemy_config)
 	var enemy_hp: float = float(enemy_setup["hp"])
-	_player_state = FighterScript.new(player_hp)
-	_enemy_state = FighterScript.new(enemy_hp)
+	_player_state = FighterScript.new(player_hp, player_damage)
+	_enemy_state = FighterScript.new(enemy_hp, float(enemy_setup["damage"]))
 	_player_linger = CardLingerScript.new()
 	_enemy_linger = CardLingerScript.new()
 	_player_state.struck.connect(_animate_strike.bind(_player, _enemy, _player_shape, _enemy, _enemy.color))
@@ -215,7 +218,7 @@ func _play_cards(attacker: FighterScript, target: FighterScript, cards: Array[Ca
 
 
 func _start_card_linger(
-	cards: Array[CardScript], _hit: bool, linger: CardLingerScript, from_player: bool
+	cards: Array[CardScript], _hit: bool, _damage_type: int, linger: CardLingerScript, from_player: bool
 ) -> void:
 	linger.start(cards, _card_linger_seconds)
 	var combo: ComboScript.Result
@@ -249,7 +252,7 @@ func _record_discovery(combo_name: String) -> bool:
 
 
 func _animate_strike(
-	_cards: Array[CardScript], hit: bool, attacker: Node2D, target: Node2D,
+	_cards: Array[CardScript], hit: bool, _damage_type: int, attacker: Node2D, target: Node2D,
 	attacker_body: CanvasItem, target_body: CanvasItem, target_color: Color
 ) -> void:
 	var direction: Vector2 = attacker.position.direction_to(target.position)

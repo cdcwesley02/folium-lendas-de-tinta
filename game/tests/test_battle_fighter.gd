@@ -3,6 +3,7 @@ extends RefCounted
 const FighterScript = preload("res://scripts/rules/battle_fighter.gd")
 const CardScript = preload("res://scripts/rules/card.gd")
 const ComboScript = preload("res://scripts/rules/combo.gd")
+const DamageTypeScript = preload("res://scripts/rules/damage_type.gd")
 
 var _runner: SceneTree
 
@@ -64,9 +65,11 @@ func test_struck_reports_card_and_hit_only_at_arrival() -> void:
 	var target: FighterScript = FighterScript.new(10.0)
 	var received_cards: Array[CardScript] = []
 	var received_hits: Array[bool] = []
-	attacker.struck.connect(func(cards: Array[CardScript], hit: bool) -> void:
+	var received_types: Array[int] = []
+	attacker.struck.connect(func(cards: Array[CardScript], hit: bool, damage_type: int) -> void:
 		received_cards.append_array(cards)
 		received_hits.append(hit)
+		received_types.append(damage_type)
 	)
 
 	var in_reach: CardScript = CardScript.new(3)
@@ -82,6 +85,7 @@ func test_struck_reports_card_and_hit_only_at_arrival() -> void:
 
 	_runner.assert_eq(received_cards, [in_reach, out_of_reach], "Golpe único para cada carta intacta")
 	_runner.assert_eq(received_hits, [true, false], "Golpe indica se o alvo estava em alcance")
+	_runner.assert_eq(received_types, [DamageTypeScript.PHYSICAL, DamageTypeScript.PHYSICAL], "Ataques carregam dano fisico")
 	_runner.assert_eq(target.hp, 7.0, "Só a carta em alcance causa dano")
 
 
@@ -90,7 +94,7 @@ func test_cancelled_cards_do_not_emit_struck() -> void:
 		var active: FighterScript = FighterScript.new(10.0)
 		var incoming: FighterScript = FighterScript.new(10.0)
 		var active_strikes: Array[CardScript] = []
-		active.struck.connect(func(cards: Array[CardScript], _hit: bool) -> void:
+		active.struck.connect(func(cards: Array[CardScript], _hit: bool, _damage_type: int) -> void:
 			active_strikes.append_array(cards)
 		)
 		active.play(CardScript.new(5), incoming, 0.5, 1.0)
@@ -109,7 +113,7 @@ func test_combo_uses_sum_in_clash_and_arrives_as_one_strike() -> void:
 	_runner.assert_eq(stronger.airborne_cards.size(), 3, "Vencedor segue com as três cartas")
 
 	var strikes: Array[int] = []
-	stronger.struck.connect(func(cards: Array[CardScript], _hit: bool) -> void: strikes.append(cards.size()))
+	stronger.struck.connect(func(cards: Array[CardScript], _hit: bool, _damage_type: int) -> void: strikes.append(cards.size()))
 	stronger.advance(0.75, weaker, true, 1.0)
 	_runner.assert_eq(stronger.airborne_progress(), 0.75, "Progresso usa duração do combo")
 	_runner.assert_eq(weaker.hp, 80.0, "Nenhum dano antes da chegada")
@@ -145,6 +149,67 @@ func test_expiration_out_of_reach_does_no_damage() -> void:
 	attacker.advance(0.5, target, false, 1.0)
 	_runner.assert_eq(target.hp, 10.0, "Alvo fora de alcance não toma dano")
 	_runner.assert_true(attacker.can_play(), "A carta expira mesmo sem atingir o alvo")
+
+
+func test_single_card_damage_includes_base_and_number() -> void:
+	for case: Array in [[0, 2.0], [5, 7.0], [9, 11.0]]:
+		var attacker: FighterScript = FighterScript.new(30.0, 2.0)
+		var target: FighterScript = FighterScript.new(30.0)
+		attacker.play(CardScript.new(int(case[0])), target, 0.5, 1.0)
+		attacker.advance(0.5, target, true, 1.0)
+		_runner.assert_eq(target.hp, 30.0 - float(case[1]), "Carta causa Dano base mais número")
+
+	var out_of_reach: FighterScript = FighterScript.new(30.0, 2.0)
+	var untouched: FighterScript = FighterScript.new(30.0)
+	out_of_reach.play(CardScript.new(0), untouched, 0.5, 1.0)
+	out_of_reach.advance(0.5, untouched, false, 1.0)
+	_runner.assert_eq(untouched.hp, 30.0, "Dano base não atinge alvo fora de alcance")
+
+
+func test_zero_card_hit_and_zero_card_broken_by_clash() -> void:
+	var zero_attacker: FighterScript = FighterScript.new(30.0, 2.0)
+	var target: FighterScript = FighterScript.new(30.0)
+	zero_attacker.play(CardScript.new(0), target, 0.5, 1.0)
+	zero_attacker.advance(0.5, target, true, 1.0)
+	_runner.assert_eq(target.hp, 28.0, "Carta zero intacta causa o Dano base")
+
+	var zero_owner: FighterScript = FighterScript.new(30.0, 2.0)
+	var breaker: FighterScript = FighterScript.new(30.0)
+	zero_owner.play(CardScript.new(0), breaker, 0.5, 1.0)
+	breaker.play(CardScript.new(1), zero_owner, 0.5, 1.0)
+	zero_owner.advance(1.0, breaker, true, 1.0)
+	breaker.advance(0.5, zero_owner, false, 1.0)
+	_runner.assert_eq(zero_owner.hp, 30.0, "Carta zero quebrada não causa dano")
+	_runner.assert_eq(breaker.hp, 30.0, "Choque continua sem aplicar dano ao vencedor")
+
+
+func test_combo_damage_is_unchanged_and_damage_type_follows_card() -> void:
+	var attacker: FighterScript = FighterScript.new(80.0, 2.0)
+	var target: FighterScript = FighterScript.new(80.0)
+	var combo_types: Array[int] = []
+	attacker.struck.connect(func(_cards: Array[CardScript], _hit: bool, damage_type: int) -> void:
+		combo_types.append(damage_type)
+	)
+	_play_combo(attacker, target, [5, 5, 5])
+	attacker.advance(1.0, target, true, 1.0)
+	_runner.assert_eq(target.hp, 35.0, "Combo triplo continua causando 45")
+	_runner.assert_eq(combo_types, [DamageTypeScript.PHYSICAL], "Combo carrega tipo físico")
+
+	var vacuum_attacker: FighterScript = FighterScript.new(80.0, 2.0)
+	var vacuum_target: FighterScript = FighterScript.new(80.0)
+	_play_combo(vacuum_attacker, vacuum_target, [0, 0, 0])
+	vacuum_attacker.advance(1.0, vacuum_target, true, 1.0)
+	_runner.assert_eq(vacuum_target.hp, 62.0, "Vacuum continua causando 18")
+
+	var magic_attacker: FighterScript = FighterScript.new(30.0, 2.0)
+	var magic_target: FighterScript = FighterScript.new(30.0)
+	var magic_types: Array[int] = []
+	magic_attacker.struck.connect(func(_cards: Array[CardScript], _hit: bool, damage_type: int) -> void:
+		magic_types.append(damage_type)
+	)
+	magic_attacker.play(CardScript.new(5, CardScript.Type.MAGIC), magic_target, 0.5, 1.0)
+	magic_attacker.advance(0.5, magic_target, true, 1.0)
+	_runner.assert_eq(magic_types, [DamageTypeScript.MAGICAL], "Carta de magia carrega tipo mágico")
 
 
 func _play_combo(attacker: FighterScript, target: FighterScript, numbers: Array[int]) -> void:

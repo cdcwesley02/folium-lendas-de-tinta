@@ -1,14 +1,16 @@
 class_name BattleFighter
 extends RefCounted
 
-signal struck(cards: Array[CardScript], hit: bool)
+signal struck(cards: Array[CardScript], hit: bool, damage_type: int)
 
 const CardScript = preload("res://scripts/rules/card.gd")
 const ClashScript = preload("res://scripts/rules/clash.gd")
 const StunScript = preload("res://scripts/rules/stun.gd")
 const ComboScript = preload("res://scripts/rules/combo.gd")
+const DamageTypeScript = preload("res://scripts/rules/damage_type.gd")
 
 var hp: float
+var damage: float
 var airborne_cards: Array[CardScript] = []
 var airborne_combo: ComboScript.Result
 var stun: StunScript = StunScript.new()
@@ -16,8 +18,9 @@ var _air_time: float = 0.0
 var _air_duration: float = 0.0
 
 
-func _init(starting_hp: float) -> void:
+func _init(starting_hp: float, starting_damage: float = 0.0) -> void:
 	hp = starting_hp
+	damage = starting_damage
 
 
 func is_stunned() -> bool:
@@ -79,10 +82,13 @@ func advance(delta: float, opponent: BattleFighter, in_reach: bool, damage_multi
 		return
 	var cards: Array[CardScript] = airborne_cards
 	if in_reach:
-		var damage: float = airborne_combo.damage if airborne_combo != null else cards[0].number * damage_multiplier
-		opponent.hp = maxf(opponent.hp - damage, 0.0)
+		var hit_damage: float = airborne_combo.damage if airborne_combo != null else damage + cards[0].number * damage_multiplier
+		opponent.hp = maxf(opponent.hp - hit_damage, 0.0)
 	_cancel_card()
-	struck.emit(cards, in_reach)
+	var damage_type: int = DamageTypeScript.PHYSICAL
+	if cards.size() == 1 and cards[0].type == CardScript.Type.MAGIC:
+		damage_type = DamageTypeScript.MAGICAL
+	struck.emit(cards, in_reach, damage_type)
 
 
 func _cancel_card() -> void:

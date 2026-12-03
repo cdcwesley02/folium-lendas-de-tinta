@@ -200,7 +200,8 @@ func _open_battle() -> void:
 			int(_balance.get_value("enemy.curupira.deck_size")),
 			int(_balance.get_value("enemy.curupira.number_min")),
 			int(_balance.get_value("enemy.curupira.number_max")),
-			float(_balance.get_value("boss.combo_chance"))
+			float(_balance.get_value("boss.combo_chance")),
+			float(_balance.get_value("boss.damage"))
 		)
 	var tree: SceneTree = get_tree()
 	var old_scene: Node = tree.current_scene

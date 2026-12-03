@@ -2,6 +2,7 @@
   "_nota": "Valores de teste [P]. Fonte de design: cofre gdd/valores-teste.md. Mudar só por tarefa do Planejador.",
   "player": {
     "hp_start": 80,
+    "damage_start": 2,
     "move_speed": 280,
     "hp_per_level": 15,
     "card_points_start": 120,
@@ -52,7 +53,8 @@
     "heal_ratio": 0.5
   },
   "boss": {
-    "combo_chance": 0.6
+    "combo_chance": 0.6,
+    "damage": 3
   },
   "combos": {
     "folium": [1, 9],
@@ -64,6 +66,7 @@
   "enemy": {
     "common": {
       "hp": 30,
+      "damage": 2,
       "deck_min": 6,
       "deck_max": 10,
       "number_min": 0,

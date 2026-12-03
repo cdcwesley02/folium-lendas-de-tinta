@@ -19,14 +19,16 @@ Jogo de cartas em tempo real para PC (Godot 4, GDScript), no estilo de Kingdom H
 - **Caderno de combos:** mostra as 5 faixas; as descobertas aparecem reveladas e as outras como `???` (`Descobertos: N/5`).
 - **Exploração (protótipo, botão "Explorar" no menu):** mapa top down com sala 1 (2 inimigos que abrem a batalha existente) e três salas escolhidas pela porta (Tesouro, Batalha ou Descanso), cada porta mostrando o destino antes de confirmar e permitindo cancelar. Depois das salas escolhidas, a porta leva sempre ao chefe provisório ("Guardião", vida 300, deck forte, combos frequentes); vencer fecha a partida, e o resumo mostra a rota feita, a recompensa, as derrotas e a vida final. A vida do jogador passa de uma sala para a outra; sala de Tesouro também solta uma carta de porta, e a sala de Descanso cura metade da vida máxima e solta uma carta. Derrota reinicia na sala 1. Ao fim da última sala, resumo com a recompensa (Tesouro 30, Batalha 60, valores de teste) e o número de derrotas; "Jogar de novo" recomeça. Regras das portas: cartas de porta Tesouro e Batalha separadas das de combate, mão de portas, porta com prévia/cancelar/confirmar que gasta uma carta só, queda de carta e carta de emergência contra ficar sem saída.
 - **A carta fica parada no meio da tela** até a animação do golpe terminar (jogador e inimigo; carta quebrada some na hora).
-- **Último cartão concluído:** [T-026](tarefas/T-026.md) (verificação técnica, sem código). Cartões T-001 a T-026 e T-020/T-021 estão `concluido`.
+- **Dano por atributo:** todo personagem tem Dano base; a carta única causa Dano base + número (o zero agora acerta); combos inalterados; o golpe já carrega o tipo de dano (físico ou mágico), ainda sem efeito.
+- **Último cartão concluído:** [T-027](tarefas/T-027.md). Cartões T-001 a T-027 estão `concluido`.
 - **Abrir:** abrir `game/project.godot` no Godot 4.x e apertar F5 (abre o menu inicial). Teclado: WASD move, J ataca/recarrega, U/O giram, K guarda e, com 3 guardadas, joga o combo. Controle: A, LB/RB, B.
-- **Testes:** comando em [docs/arquitetura.md](docs/arquitetura.md). **Não rodados agora:** o resultado vem do registro do cartão T-026 (90 testes passando, conferido pelo Revisor).
+- **Testes:** comando em [docs/arquitetura.md](docs/arquitetura.md). **Não rodados agora:** o resultado vem do registro do cartão T-027 (93 testes passando, conferido pelo Revisor).
 
 ## 3. Em andamento e próximo passo
 - **Etapa atual:** 3 (portas e salas) **implementada como protótipo de partida completa e verificada tecnicamente pelo Revisor** (menus, montar deck, caderno, partida com e sem Descanso, chefe, derrota; entrada de teclado e controle simulada, sem problemas). Falta o playtest do dono do projeto sobre sensação de jogo e valores. A Etapa 1 foi validada pelo dono do projeto (com os ajustes T-020 e T-021); a Etapa 2 ainda está sem playtest completo. Lista do que testar: [docs/playtests-pendentes.md](docs/playtests-pendentes.md); roteiro da Etapa 3: [docs/playtest-etapa3.md](docs/playtest-etapa3.md).
-- **Cartão em execução:** nenhum.
-- **Próximo passo:** playtest do dono do projeto, só o que depende de sensação de jogo e valores (diversão, dificuldade do chefe de 300 de vida, duração da partida, números da tabela) (ver [docs/playtests-pendentes.md](docs/playtests-pendentes.md)). Loja, baús coloridos, caixas e o Curupira de verdade ficam para a Etapa 4. Protótipo: mapa curto, cartas de porta separadas das de combate, escolha entre tesouro garantido e batalha com recompensa melhor.
+- **Cartão em execução:** nenhum; a Etapa 4 aguarda a autorização do dono do projeto.
+- **Etapa 4 planejada (rascunhos, não enviados, aguardando autorização):** [T-028](tarefas/T-028.md) experiência e nível; [T-029](tarefas/T-029.md) Curupira; [T-030](tarefas/T-030.md) Tinta e poça; [T-031](tarefas/T-031.md) coleção por carta e melhoria; [T-032](tarefas/T-032.md) DP, caixas e baús; [T-033](tarefas/T-033.md) loja; [T-034](tarefas/T-034.md) Capítulo 1 completo.
+- **Próximo passo do dono do projeto:** playtest, só o que depende de sensação de jogo e valores (diversão, dificuldade do chefe de 300 de vida, duração da partida, números da tabela) (ver [docs/playtests-pendentes.md](docs/playtests-pendentes.md)). Loja, baús coloridos, caixas e o Curupira de verdade ficam para a Etapa 4. Protótipo: mapa curto, cartas de porta separadas das de combate, escolha entre tesouro garantido e batalha com recompensa melhor.
 - **Decisão pendente:** nenhuma de design; as faixas de combo ficam como estão (ver Decisões recentes).
 - **Valores de teste a confirmar jogando:** duração da carta no ar (0,4 s), chance de combo do inimigo (25%), alcance do golpe (110 px), velocidades, tempos de recarga. Ficam em [game/data/balance.json](game/data/balance.json).
 - **Bloqueios:** nenhum.
@@ -39,6 +41,7 @@ Jogo de cartas em tempo real para PC (Godot 4, GDScript), no estilo de Kingdom H
 - **Inimigo também faz combos (25% das jogadas)** — para o inimigo disputar o centro da tela. Ver [T-010](tarefas/T-010.md).
 - **Perfil salvo em arquivo (coleção, deck, combos descobertos)** — para o deck e o caderno sobreviverem entre sessões. Ver [T-011](tarefas/T-011.md).
 - **"Combo descoberto!" registra ao jogar, não ao acertar** — para o aviso não depender de o golpe acertar. Ver [T-012](tarefas/T-012.md).
+- **Todo personagem passa a ter o atributo Dano; a carta 0 causa dano** — o zero não dava dano. Dano da carta única = Dano base + número; subir de nível passa a oferecer +Dano; magias terão outro tipo de dano (só marcado por ora). Substitui a regra antiga de "sem atributo de dano". Ver [T-027](tarefas/T-027.md).
 - **Partida da Etapa 3 com 3 salas escolhidas** — para o Descanso poder ser usado antes de uma sala útil; valor de teste `run.chosen_rooms` = 3. Ver [T-023](tarefas/T-023.md).
 - **Etapa 3 continua com salas encadeadas, descanso e chefe provisório** — autorizado pelo dono do projeto antes do playtest do protótipo. Ver [T-022](tarefas/T-022.md) a [T-025](tarefas/T-025.md).
 - **Etapa 3 pode começar antes do playtest da Etapa 2** — autorizado pelo dono do projeto; os testes pendentes ficam em [docs/playtests-pendentes.md](docs/playtests-pendentes.md).
@@ -48,4 +51,4 @@ Jogo de cartas em tempo real para PC (Godot 4, GDScript), no estilo de Kingdom H
 
 ## Divergências entre as fontes
 - Nenhuma divergência relevante entre as fontes no momento da consulta.
-- Os resultados de testes (31, 32, 34, 43, 48, 53, 55, 61, 65, 71, 76, 81, 82, 85, 89, 90) vêm do registro de cada cartão; nenhum foi rodado de novo para este documento.
+- Os resultados de testes (31, 32, 34, 43, 48, 53, 55, 61, 65, 71, 76, 81, 82, 85, 89, 90, 93) vêm do registro de cada cartão; nenhum foi rodado de novo para este documento.
