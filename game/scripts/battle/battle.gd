@@ -3,6 +3,7 @@ extends Node2D
 const BalanceScript = preload("res://scripts/rules/balance.gd")
 const BattleDecksScript = preload("res://scripts/rules/battle_decks.gd")
 const CardScript = preload("res://scripts/rules/card.gd")
+const CardLingerScript = preload("res://scripts/rules/card_linger.gd")
 const ComboScript = preload("res://scripts/rules/combo.gd")
 const FighterScript = preload("res://scripts/rules/battle_fighter.gd")
 const DeckScript = preload("res://scripts/rules/deck.gd")
@@ -39,6 +40,10 @@ var _player_state: FighterScript
 var _enemy_state: FighterScript
 var _profile: ProfileScript
 var _hud: HUDScript
+var _player_linger: CardLingerScript
+var _enemy_linger: CardLingerScript
+var _player_linger_combo: ComboScript.Result
+var _enemy_linger_combo: ComboScript.Result
 var _card_seconds: float
 var _combo_seconds: float
 var _stun_seconds: float
@@ -60,8 +65,12 @@ func _ready() -> void:
 	var enemy_hp: float = float(balance.get_value("enemy.common.hp"))
 	_player_state = FighterScript.new(player_hp)
 	_enemy_state = FighterScript.new(enemy_hp)
+	_player_linger = CardLingerScript.new()
+	_enemy_linger = CardLingerScript.new()
 	_player_state.struck.connect(_animate_strike.bind(_player, _enemy, _player_shape, _enemy, _enemy.color))
 	_enemy_state.struck.connect(_animate_strike.bind(_enemy, _player, _enemy, _player_shape, _player_shape.color))
+	_player_state.struck.connect(_start_card_linger.bind(_player_linger, true))
+	_enemy_state.struck.connect(_start_card_linger.bind(_enemy_linger, false))
 	_card_seconds = float(balance.get_value("timing.card_seconds"))
 	_combo_seconds = float(balance.get_value("timing.combo_seconds"))
 	_stun_seconds = float(balance.get_value("timing.stun_seconds"))
@@ -106,9 +115,13 @@ func _ready() -> void:
 
 
 func _physics_process(delta: float) -> void:
+	_player_linger.tick(delta)
+	_enemy_linger.tick(delta)
 	if _result.visible:
 		if Input.is_action_just_pressed("attack"):
 			get_tree().change_scene_to_file(MAIN_MENU_SCENE)
+		else:
+			_update_view()
 		return
 
 	var in_reach: bool = _player.position.distance_to(_enemy.position) <= attack_reach
@@ -136,15 +149,41 @@ func _physics_process(delta: float) -> void:
 
 
 func _play_cards(attacker: FighterScript, target: FighterScript, cards: Array[CardScript]) -> void:
-	if cards.size() == 1:
+	if cards.size() == 1 and cards[0] != null and attacker.can_play():
+		_cancel_linger_for(attacker)
 		attacker.play(cards[0], target, _card_seconds, _stun_seconds)
 	elif cards.size() == ComboScript.CARD_COUNT and attacker.can_play():
+		_cancel_linger_for(attacker)
 		var combo: ComboScript.Result = ComboScript.evaluate(
 			cards, _combo_bands, _combo_multiplier, _triple_bonus, _vacuum_damage
 		)
 		attacker.play_combo(cards, combo, target, _combo_seconds, _stun_seconds)
 		if attacker == _player_state and _record_discovery(combo.name):
 			_hud.show_discovery(combo.name)
+
+
+func _start_card_linger(
+	cards: Array[CardScript], _hit: bool, linger: CardLingerScript, from_player: bool
+) -> void:
+	linger.start(cards, STRIKE_SECONDS)
+	var combo: ComboScript.Result
+	if cards.size() == ComboScript.CARD_COUNT:
+		combo = ComboScript.evaluate(
+			cards, _combo_bands, _combo_multiplier, _triple_bonus, _vacuum_damage
+		)
+	if from_player:
+		_player_linger_combo = combo
+	else:
+		_enemy_linger_combo = combo
+
+
+func _cancel_linger_for(attacker: FighterScript) -> void:
+	if attacker == _player_state:
+		_player_linger.cancel()
+		_player_linger_combo = null
+	else:
+		_enemy_linger.cancel()
+		_enemy_linger_combo = null
 
 
 func _record_discovery(combo_name: String) -> bool:
@@ -190,7 +229,8 @@ func _update_view() -> void:
 	_hud.show_slots(_player.card_slots)
 	_hud.show_airborne(
 		_player_state.airborne_cards, _player_state.airborne_combo, _player_state.airborne_progress(),
-		_enemy_state.airborne_cards, _enemy_state.airborne_combo, _enemy_state.airborne_progress()
+		_enemy_state.airborne_cards, _enemy_state.airborne_combo, _enemy_state.airborne_progress(),
+		_player_linger, _player_linger_combo, _enemy_linger, _enemy_linger_combo
 	)
 	_hud.show_hp(_player_state.hp, _enemy_state.hp, _enemy.get_global_transform_with_canvas().origin)
 	_player_shape.self_modulate = STUN_TINT if _player_state.is_stunned() else Color.WHITE

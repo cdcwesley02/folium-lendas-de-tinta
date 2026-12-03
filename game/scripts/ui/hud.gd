@@ -4,6 +4,7 @@ const CardScript = preload("res://scripts/rules/card.gd")
 const DeckScript = preload("res://scripts/rules/deck.gd")
 const ComboScript = preload("res://scripts/rules/combo.gd")
 const CardSlotsScript = preload("res://scripts/rules/card_slots.gd")
+const CardLingerScript = preload("res://scripts/rules/card_linger.gd")
 const COMBO_CARD_GAP: float = 8.0
 const TRIPLE_COLOR: Color = Color(1.0, 0.87, 0.4)
 const DISCOVERY_NOTICE_SECONDS: float = 1.5
@@ -31,6 +32,23 @@ const DISCOVERY_NOTICE_SECONDS: float = 1.5
 @onready var _combo_title: Label = $ComboAirborne/Title
 @onready var _discovery_notice: Label = $DiscoveryNotice
 @onready var _discovery_timer: Timer = $DiscoveryTimer
+
+var _enemy_combo_airborne: Control
+var _enemy_combo_cards: Array[ColorRect] = []
+var _enemy_combo_title: Label
+
+
+func _ready() -> void:
+	_enemy_combo_airborne = _combo_airborne.duplicate() as Control
+	_enemy_combo_airborne.name = "EnemyComboAirborne"
+	_combo_airborne.get_parent().add_child(_enemy_combo_airborne)
+	_enemy_combo_airborne.visible = false
+	_enemy_combo_cards = [
+		_enemy_combo_airborne.get_node("First"),
+		_enemy_combo_airborne.get_node("Second"),
+		_enemy_combo_airborne.get_node("Third"),
+	]
+	_enemy_combo_title = _enemy_combo_airborne.get_node("Title")
 
 
 func set_max_hp(player_hp: float, enemy_hp: float) -> void:
@@ -67,31 +85,53 @@ func show_slots(slots: CardSlotsScript) -> void:
 
 func show_airborne(
 	player_cards: Array[CardScript], player_combo: ComboScript.Result, player_progress: float,
-	enemy_cards: Array[CardScript], enemy_combo: ComboScript.Result, enemy_progress: float
+	enemy_cards: Array[CardScript], enemy_combo: ComboScript.Result, enemy_progress: float,
+	player_linger: CardLingerScript, player_linger_combo: ComboScript.Result,
+	enemy_linger: CardLingerScript, enemy_linger_combo: ComboScript.Result
 ) -> void:
+	var displayed_player_cards: Array[CardScript] = player_cards
+	var displayed_player_combo: ComboScript.Result = player_combo
+	var displayed_player_progress: float = player_progress
+	if player_cards.is_empty() and player_linger.is_active():
+		displayed_player_cards = player_linger.cards()
+		displayed_player_combo = player_linger_combo
+		displayed_player_progress = 1.0
+	var displayed_enemy_cards: Array[CardScript] = enemy_cards
+	var displayed_enemy_combo: ComboScript.Result = enemy_combo
+	var displayed_enemy_progress: float = enemy_progress
+	if enemy_cards.is_empty() and enemy_linger.is_active():
+		displayed_enemy_cards = enemy_linger.cards()
+		displayed_enemy_combo = enemy_linger_combo
+		displayed_enemy_progress = 1.0
 	_show_flying_card(
-		player_cards[0] if player_cards.size() == 1 else null,
-		player_progress, _player_airborne, _top_slot.size, _slot_center(_top_slot),
+		displayed_player_cards[0] if displayed_player_cards.size() == 1 else null,
+		displayed_player_progress, _player_airborne, _top_slot.size, _slot_center(_top_slot),
 		size * Vector2(0.445, 0.4)
 	)
 	_show_flying_card(
-		enemy_cards[0] if enemy_cards.size() == 1 else null,
-		enemy_progress, _enemy_airborne, _enemy_slot.size, _slot_center(_enemy_slot),
+		displayed_enemy_cards[0] if displayed_enemy_cards.size() == 1 else null,
+		displayed_enemy_progress, _enemy_airborne, _enemy_slot.size, _slot_center(_enemy_slot),
 		size * Vector2(0.555, 0.4)
 	)
-	# O choque deixa no máximo um lance no ar.
-	if enemy_combo != null:
-		_show_combo(enemy_cards, enemy_combo, enemy_progress, true)
-	else:
-		_show_combo(player_cards, player_combo, player_progress, false)
+	_show_combo(
+		displayed_player_cards, displayed_player_combo, displayed_player_progress,
+		false, _combo_airborne, _combo_cards, _combo_title
+	)
+	_show_combo(
+		displayed_enemy_cards, displayed_enemy_combo, displayed_enemy_progress,
+		true, _enemy_combo_airborne, _enemy_combo_cards, _enemy_combo_title
+	)
 
 
-func _show_combo(cards: Array[CardScript], combo: ComboScript.Result, progress: float, from_enemy: bool) -> void:
-	_combo_airborne.visible = combo != null
+func _show_combo(
+	cards: Array[CardScript], combo: ComboScript.Result, progress: float, from_enemy: bool,
+	combo_group: Control, combo_cards: Array[ColorRect], combo_title: Label
+) -> void:
+	combo_group.visible = combo != null
 	if combo == null:
 		return
 
-	var destination: Vector2 = size * Vector2(0.58 if from_enemy else 0.42, 0.4)
+	var destination: Vector2 = size * Vector2(0.66 if from_enemy else 0.34, 0.4)
 	var card_color: Color = _enemy_airborne.color if from_enemy else _player_airborne.color
 	var card_size: Vector2 = _stored_slots[0].size
 	var middle_index: int = floori(ComboScript.CARD_COUNT * 0.5)
@@ -99,16 +139,16 @@ func _show_combo(cards: Array[CardScript], combo: ComboScript.Result, progress: 
 	var enemy_origin: Vector2 = _slot_center(_enemy_slot)
 	enemy_origin.x = minf(enemy_origin.x, size.x - card_size.x * 0.5 - card_stride * middle_index)
 
-	for index: int in range(_combo_cards.size()):
+	for index: int in range(combo_cards.size()):
 		var offset: Vector2 = Vector2((index - middle_index) * card_stride, 0.0)
 		var origin: Vector2 = enemy_origin + offset if from_enemy else _slot_center(_stored_slots[index])
-		var copy: ColorRect = _combo_cards[index]
+		var copy: ColorRect = combo_cards[index]
 		copy.color = card_color
 		_show_flying_card(cards[index], progress, copy, card_size, origin, destination + offset)
-	var middle: ColorRect = _combo_cards[middle_index]
-	_combo_title.text = "%s  x%s" % [combo.name, _hp_amount(combo.triple_bonus)] if combo.is_triple else combo.name
-	_combo_title.modulate = TRIPLE_COLOR if combo.is_triple else Color.WHITE
-	_combo_title.position = middle.position + Vector2((middle.size.x - _combo_title.size.x) * 0.5, -_combo_title.size.y)
+	var middle: ColorRect = combo_cards[middle_index]
+	combo_title.text = "%s  x%s" % [combo.name, _hp_amount(combo.triple_bonus)] if combo.is_triple else combo.name
+	combo_title.modulate = TRIPLE_COLOR if combo.is_triple else Color.WHITE
+	combo_title.position = middle.position + Vector2((middle.size.x - combo_title.size.x) * 0.5, -combo_title.size.y)
 
 
 func _show_flying_card(
@@ -136,14 +176,26 @@ func show_hp(player_hp: float, enemy_hp: float, enemy_position: Vector2) -> void
 
 	var origin: Vector2 = enemy_position - Vector2(_enemy_health.size.x * 0.5, 112.0)
 	_enemy_health.position = origin.clamp(Vector2.ZERO, (size - _enemy_health.size).max(Vector2.ZERO))
+	var health_top: float = _enemy_health.position.y
 	if _combo_airborne.visible:
-		var combo_bounds: Rect2 = _combo_title.get_global_rect()
-		combo_bounds = combo_bounds.merge(_combo_cards.front().get_global_rect())
-		combo_bounds = combo_bounds.merge(_combo_cards.back().get_global_rect())
-		if combo_bounds.intersects(_enemy_health.get_global_rect()):
-			_enemy_health.position.y = maxf(
-				combo_bounds.position.y - global_position.y - _enemy_health.size.y - COMBO_CARD_GAP, 0.0
-			)
+		health_top = _combo_clearance(_combo_cards, _combo_title, health_top)
+	if _enemy_combo_airborne.visible:
+		health_top = _combo_clearance(
+			_enemy_combo_cards, _enemy_combo_title, health_top
+		)
+	_enemy_health.position.y = health_top
+
+
+func _combo_clearance(cards: Array[ColorRect], title: Label, current_top: float) -> float:
+	var combo_bounds: Rect2 = title.get_global_rect()
+	combo_bounds = combo_bounds.merge(cards.front().get_global_rect())
+	combo_bounds = combo_bounds.merge(cards.back().get_global_rect())
+	if not combo_bounds.intersects(_enemy_health.get_global_rect()):
+		return current_top
+	return minf(
+		current_top,
+		maxf(combo_bounds.position.y - global_position.y - _enemy_health.size.y - COMBO_CARD_GAP, 0.0)
+	)
 
 
 func _card_text(card: CardScript) -> String:
