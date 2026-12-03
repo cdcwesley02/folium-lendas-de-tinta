@@ -41,7 +41,9 @@
   "run": {
     "start_door_card": "batalha",
     "first_room_enemies": 2,
-    "second_room_enemies": 1
+    "second_room_enemies": 1,
+    "reward_treasure": 30,
+    "reward_battle": 60
   },
   "combos": {
     "folium": [1, 9],

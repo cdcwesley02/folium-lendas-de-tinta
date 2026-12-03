@@ -1,6 +1,6 @@
 # Folium: Lendas de Tinta — status
 
-**Data:** 2026-12-02 · **Branch:** `main` · **Commit consultado:** `3a671ec` (igual a `origin/main`); este documento descreve o estado após o T-016 (mais o protótipo de exploração da Etapa 3, sem recompensas ainda), commitado logo em seguida.
+**Data:** 2026-12-02 · **Branch:** `main` · **Commit consultado:** `3a671ec` (igual a `origin/main`); este documento descreve o estado após o T-016 (mais o protótipo de portas da Etapa 3), commitado logo em seguida.
 **Legenda:** *publicado* = no GitHub · *local* = só nesta máquina (este arquivo, até o commit) · *planejado* = só em cartão, sem código.
 
 ## 1. Visão do jogo
@@ -17,16 +17,16 @@ Jogo de cartas em tempo real para PC (Godot 4, GDScript), no estilo de Kingdom H
 - **Menu inicial** (Batalhar, Montar deck, Caderno de combos), navegável por teclado e controle; ao fim da batalha volta ao menu. "Montar deck" e "Caderno" ainda são telas vazias.
 - **Montar deck** (menu): adicionar e tirar cartas da coleção, limite de 120 pontos (carta 0 custa 10), mínimo de 60 para batalhar; o deck salvo vale na batalha seguinte.
 - **Caderno de combos:** mostra as 5 faixas; as descobertas aparecem reveladas e as outras como `???` (`Descobertos: N/5`).
-- **Exploração (protótipo, botão "Explorar" no menu):** mapa top down com sala 1 (2 inimigos que abrem a batalha existente), porta que mostra o destino antes de confirmar e permite cancelar, e as duas rotas da sala 2 (Tesouro ou Batalha). Derrota reinicia na sala 1. Regras das portas: cartas de porta Tesouro e Batalha separadas das de combate, mão de portas, porta com prévia/cancelar/confirmar que gasta uma carta só, queda de carta e carta de emergência contra ficar sem saída.
+- **Exploração (protótipo, botão "Explorar" no menu):** mapa top down com sala 1 (2 inimigos que abrem a batalha existente), porta que mostra o destino antes de confirmar e permite cancelar, e as duas rotas da sala 2 (Tesouro ou Batalha). Derrota reinicia na sala 1. Ao fim da sala 2, resumo com a recompensa (Tesouro 30, Batalha 60, valores de teste) e o número de derrotas; "Jogar de novo" recomeça. Regras das portas: cartas de porta Tesouro e Batalha separadas das de combate, mão de portas, porta com prévia/cancelar/confirmar que gasta uma carta só, queda de carta e carta de emergência contra ficar sem saída.
 - **A carta fica parada no meio da tela** até a animação do golpe terminar (jogador e inimigo; carta quebrada some na hora).
-- **Último cartão concluído:** [T-018](tarefas/T-018.md). Cartões T-001 a T-018 e T-020 estão `concluido`.
+- **Último cartão concluído:** [T-019](tarefas/T-019.md). Cartões T-001 a T-020 estão `concluido`.
 - **Abrir:** abrir `game/project.godot` no Godot 4.x e apertar F5 (abre o menu inicial). Teclado: WASD move, J ataca/recarrega, U/O giram, K guarda, L combo. Controle: A, LB/RB, B, X.
-- **Testes:** comando em [docs/arquitetura.md](docs/arquitetura.md). **Não rodados agora:** o resultado vem do registro do cartão T-018 (71 testes passando, conferido pelo Revisor).
+- **Testes:** comando em [docs/arquitetura.md](docs/arquitetura.md). **Não rodados agora:** o resultado vem do registro do cartão T-019 (76 testes passando, conferido pelo Revisor).
 
 ## 3. Em andamento e próximo passo
-- **Etapa atual:** 3 (portas e salas, protótipo) **iniciando**, autorizada pelo dono do projeto antes do playtest da Etapa 2, que continua pendente: ver [docs/playtests-pendentes.md](docs/playtests-pendentes.md).
-- **Cartão em execução:** [T-019](tarefas/T-019.md) (recompensas, resumo e roteiro de playtest da Etapa 3).
-- **Depois do T-019:** playtest do protótipo pelo dono do projeto. Protótipo: mapa curto, cartas de porta separadas das de combate, escolha entre tesouro garantido e batalha com recompensa melhor.
+- **Etapa atual:** 3 (portas e salas, protótipo) **implementada, aguardando playtest**. A Etapa 2 também está sem playtest. Lista do que testar: [docs/playtests-pendentes.md](docs/playtests-pendentes.md); roteiro da Etapa 3: [docs/playtest-etapa3.md](docs/playtest-etapa3.md).
+- **Cartão em execução:** nenhum.
+- **Próximo passo:** playtest das Etapas 2 e 3 pelo dono do projeto; só depois planejar o que vem (descanso, loja, chefe, mais salas). Protótipo: mapa curto, cartas de porta separadas das de combate, escolha entre tesouro garantido e batalha com recompensa melhor.
 - **Decisão pendente:** nenhuma de design; as faixas de combo ficam como estão (ver Decisões recentes).
 - **Valores de teste a confirmar jogando:** duração da carta no ar (0,4 s), chance de combo do inimigo (25%), alcance do golpe (110 px), velocidades, tempos de recarga. Ficam em [game/data/balance.json](game/data/balance.json).
 - **Bloqueios:** nenhum.
@@ -45,4 +45,4 @@ Jogo de cartas em tempo real para PC (Godot 4, GDScript), no estilo de Kingdom H
 
 ## Divergências entre as fontes
 - Nenhuma divergência relevante entre as fontes no momento da consulta.
-- Os resultados de testes (31, 32, 34, 43, 48, 53, 55, 61, 65, 71) vêm do registro de cada cartão; nenhum foi rodado de novo para este documento.
+- Os resultados de testes (31, 32, 34, 43, 48, 53, 55, 61, 65, 71, 76) vêm do registro de cada cartão; nenhum foi rodado de novo para este documento.

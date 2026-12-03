@@ -8,6 +8,7 @@ const DoorPanelScene: PackedScene = preload("res://scenes/explore/door_panel.tsc
 const BATTLE_SCENE: PackedScene = preload("res://scenes/battle/battle.tscn")
 const BATTLE_SCENE_PATH: String = "res://scenes/battle/battle.tscn"
 const EXPLORE_SCENE_PATH: String = "res://scenes/explore/explore.tscn"
+const SUMMARY_SCENE_PATH: String = "res://scenes/explore/summary.tscn"
 const PLAYER_SIZE: Vector2 = Vector2(30, 36)
 const ENEMY_SIZE: Vector2 = Vector2(42, 42)
 
@@ -31,6 +32,9 @@ func _ready() -> void:
 	_balance = BalanceScript.new()
 	if not ExploreRunScript.active:
 		ExploreRunScript.start(_balance)
+	if ExploreRunScript.reward_complete:
+		get_tree().change_scene_to_file(SUMMARY_SCENE_PATH)
+		return
 	_move_speed = float(_balance.get_value("player.move_speed"))
 	var viewport_size: Vector2 = get_viewport_rect().size
 	_floor_rect = Rect2(Vector2(40, 104), Vector2(viewport_size.x - 80, viewport_size.y - 160))
@@ -152,10 +156,8 @@ func _interact() -> void:
 			_open_door_panel()
 		return
 	if ExploreRunScript.room_number == 2 and _chest_marker != null and _near_marker(_chest_marker, 76.0):
-		ExploreRunScript.chest_opened = true
-		ExploreRunScript.reward_complete = true
-		ExploreRunScript.notice = "Sala concluída."
-		_build_room()
+		if ExploreRunScript.complete_treasure():
+			get_tree().change_scene_to_file(SUMMARY_SCENE_PATH)
 	_update_hud()
 
 
