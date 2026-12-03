@@ -18,7 +18,7 @@ const MAIN_MENU_SCENE_PATH: String = "res://scenes/menu/main_menu.tscn"
 
 
 static func title_for_run(boss_was_defeated: bool) -> String:
-	return "Capítulo concluído (protótipo)" if boss_was_defeated else "Partida concluída"
+	return ("Cap" + String.chr(237) + "tulo 1 conclu" + String.chr(237) + "do") if boss_was_defeated else ("Partida conclu" + String.chr(237) + "da")
 
 
 static func final_hp_text(current_hp: float, max_hp: float) -> String:

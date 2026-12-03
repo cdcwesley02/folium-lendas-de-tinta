@@ -19,6 +19,7 @@ const BATTLE_SCENE: PackedScene = preload("res://scenes/battle/battle.tscn")
 const BATTLE_SCENE_PATH: String = "res://scenes/battle/battle.tscn"
 const EXPLORE_SCENE_PATH: String = "res://scenes/explore/explore.tscn"
 const SUMMARY_SCENE_PATH: String = "res://scenes/explore/summary.tscn"
+const DIALOGUE_SCENE_PATH: String = "res://scenes/story/dialogue.tscn"
 const PLAYER_SIZE: Vector2 = Vector2(30, 36)
 const ENEMY_SIZE: Vector2 = Vector2(42, 42)
 
@@ -59,6 +60,12 @@ func _ready() -> void:
 	if not ExploreRunScript.active:
 		ExploreRunScript.start(_balance)
 	if ExploreRunScript.reward_complete:
+		if ExploreRunScript.boss_defeated and not ExploreRunScript.ending_dialogue_started:
+			ExploreRunScript.ending_dialogue_started = true
+			var dialogue_script: Script = load("res://scripts/story/dialogue.gd")
+			dialogue_script.call("configure", ["mother_trace"], SUMMARY_SCENE_PATH, true)
+			get_tree().change_scene_to_file(DIALOGUE_SCENE_PATH)
+			return
 		get_tree().change_scene_to_file(SUMMARY_SCENE_PATH)
 		return
 	_move_speed = float(_balance.get_value("player.move_speed"))

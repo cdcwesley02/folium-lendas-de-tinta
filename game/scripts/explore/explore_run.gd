@@ -26,6 +26,7 @@ static var current_enemy_id: int = -1
 static var battle_position: Vector2 = Vector2.ZERO
 static var defeat_recorded: bool = false
 static var reward_complete: bool = false
+static var ending_dialogue_started: bool = false
 static var chest_opened: bool = false
 static var boxes_remaining: int = 0
 static var rest_used: bool = false
@@ -70,6 +71,7 @@ static func start(balance: BalanceScript, reset_defeats: bool = true) -> void:
 	defeated_enemy_ids.clear()
 	current_enemy_id = -1
 	reward_complete = false
+	ending_dialogue_started = false
 	chest_opened = false
 	rest_used = false
 	run_xp = 0

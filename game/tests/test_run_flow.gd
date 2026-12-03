@@ -254,7 +254,7 @@ func test_boss_configuration_creates_expected_enemy_and_deck() -> void:
 func test_boss_victory_summary_uses_chapter_completion_title() -> void:
 	_runner.assert_eq(
 		SummaryScript.title_for_run(true),
-		"Capítulo concluído (protótipo)",
+		"Cap" + String.chr(237) + "tulo 1 conclu" + String.chr(237) + "do",
 		"Vitoria do chefe mostra fechamento do capitulo"
 	)
 	_runner.assert_eq(

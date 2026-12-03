@@ -53,3 +53,9 @@ Roteiro com 5 passos e 6 perguntas em [playtest-etapa3.md](playtest-etapa3.md): 
 - [x] Passo 5 (mão vazia) conferido pelo teste automático indicado no roteiro (verificado pelo Revisor).
 - [ ] Perguntas finais respondidas (escolha da porta, destino, recompensa, descanso, dificuldade do chefe e duração da partida).
 - Notas:
+
+## Etapa 4 - Capitulo 1
+Roteiro em [playtest-etapa4.md](playtest-etapa4.md): abertura, apresentacao de Domovoi, trilha da mae apos Curupira, resumo e persistencia da conclusao.
+- [ ] Validar o Capitulo 1 jogavel do inicio ao fim.
+- [ ] Confirmar a conclusao apos fechar e reabrir o jogo.
+- Notas:

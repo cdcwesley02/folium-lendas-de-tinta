@@ -20,6 +20,7 @@ var pending_levels: int = 0
 var ink_wallet: int = 0
 var ink_puddle: Dictionary = {}
 var domo_points: int = 0
+var chapter1_done: bool = false
 
 
 static func shared() -> Profile:
@@ -54,6 +55,7 @@ func to_dict() -> Dictionary:
 		"ink_wallet": ink_wallet,
 		"ink_puddle": ink_puddle.duplicate(),
 		"domo_points": domo_points,
+		"chapter1_done": chapter1_done,
 	}
 
 
@@ -70,6 +72,7 @@ static func from_dict(data: Dictionary) -> Profile:
 	var ink_wallet_value: Variant = _read_integer(data.get("ink_wallet", 0))
 	var puddle_value: Variant = _read_puddle(data.get("ink_puddle", {}))
 	var domo_points_value: Variant = _read_integer(data.get("domo_points", 0))
+	var chapter1_done_value: Variant = data.get("chapter1_done", false)
 	if not combo_names is Array:
 		return null
 	var collection_cards: Array[Dictionary] = []
@@ -98,6 +101,7 @@ static func from_dict(data: Dictionary) -> Profile:
 		or hp_upgrades_value == null or card_point_upgrades_value == null
 		or damage_upgrades_value == null or pending_levels_value == null
 		or ink_wallet_value == null or puddle_value == null or domo_points_value == null
+		or not chapter1_done_value is bool
 	):
 		return null
 
@@ -113,6 +117,7 @@ static func from_dict(data: Dictionary) -> Profile:
 	profile.ink_wallet = int(ink_wallet_value)
 	profile.ink_puddle = puddle_value
 	profile.domo_points = int(domo_points_value)
+	profile.chapter1_done = chapter1_done_value
 	for combo_name: Variant in combo_names:
 		if not combo_name is String or not profile.discover(combo_name):
 			return null

@@ -43,10 +43,12 @@ func test_save_and_load_keep_the_profile_data() -> void:
 	profile.pending_levels = 1
 	profile.ink_wallet = 19
 	profile.domo_points = 175
+	profile.chapter1_done = true
 	profile.ink_puddle = {"room": 2, "x": 120.5, "y": 80.0, "amount": 4}
 	_runner.assert_eq(profile.save(TEST_PATH), OK, "Sobrescreve com os dados novos")
 	var loaded: ProfileScript = ProfileScript.load(TEST_PATH, _balance)
 	_runner.assert_eq(loaded.to_dict(), profile.to_dict(), "Carrega coleção, deck e descobertas")
+	_runner.assert_true(loaded.chapter1_done, "Conclusão do Capítulo 1 persiste no perfil")
 	_remove_test_file()
 
 
@@ -73,6 +75,7 @@ func test_old_profile_without_progress_fields_starts_at_level_one() -> void:
 	_runner.assert_eq(loaded.domo_points, 0, "Perfil legado comeca com zero DP")
 	_runner.assert_eq(loaded.level, 1, "Perfil antigo começa no nível 1")
 	_runner.assert_eq(loaded.xp, 0, "Perfil antigo começa sem XP")
+	_runner.assert_true(not loaded.chapter1_done, "Perfil legado inicia com Capítulo 1 pendente")
 	_runner.assert_eq(loaded.hp_upgrades, 0, "Perfil antigo não tem escolhas de HP")
 	_runner.assert_eq(loaded.card_point_upgrades, 0, "Perfil antigo não tem escolhas de pontos")
 	_runner.assert_eq(loaded.damage_upgrades, 0, "Perfil antigo não tem escolhas de Dano")

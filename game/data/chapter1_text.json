@@ -1,0 +1,14 @@
+{
+  "opening": [
+    {"speaker": "NARRADOR", "text": "[texto provisório] O menino abriu o livro antigo e as letras se soltaram da página."},
+    {"speaker": "NARRADOR", "text": "[texto provisório] O chão desapareceu. Ele caiu entre folhas de tinta até pousar numa mata desconhecida."}
+  ],
+  "domovoi_intro": [
+    {"speaker": "DOMOVOI", "text": "[texto provisório] Calma, viajante. Sou Domovoi, guardião desta casa de histórias."},
+    {"speaker": "DOMOVOI", "text": "[texto provisório] Se procura o caminho de volta, siga os rastros que atravessam a mata."}
+  ],
+  "mother_trace": [
+    {"speaker": "NARRADOR", "text": "[texto provisório] Curupira caiu, e o silêncio voltou à mata."},
+    {"speaker": "NARRADOR", "text": "[texto provisório] Entre as folhas, o menino encontrou um rastro conhecido: sua mãe também passara por ali."}
+  ]
+}
