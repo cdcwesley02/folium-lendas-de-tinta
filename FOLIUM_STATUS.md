@@ -37,7 +37,7 @@ Jogo de cartas em tempo real para PC (Godot 4, GDScript), no estilo de Kingdom H
 
 ## 3. Em andamento e próximo passo
 - **Etapa atual:** 4 (Capítulo 1 completo) **implementada e verificada tecnicamente pelo Revisor com combate simulado**: menu, rota com salas de batalha, tesouro, descanso e loja, XP e nível, Tinta e poça, DP, caixas e baús, Curupira e três textos de história provisórios. Falta o playtest do dono do projeto sobre sensação de jogo, dificuldade e economia. Roteiros (com a parte do mapa): [docs/playtest-etapa4.md](docs/playtest-etapa4.md) e [docs/playtests-pendentes.md](docs/playtests-pendentes.md).
-- **Cartão em execução:** nenhum. T-001 a T-038 estão concluídos. Rascunhos da pena (apresentação) esperam liberação: T-039 a T-041.
+- **Cartão em execução:** [T-039](tarefas/T-039.md) (pena na batalha, só apresentação). Depois, em rascunho: [T-040](tarefas/T-040.md) e [T-041](tarefas/T-041.md). T-001 a T-038 estão concluídos.
 - **Etapa 4 (T-028 a T-035 concluídos):** [T-028](tarefas/T-028.md) experiência e nível; [T-029](tarefas/T-029.md) Curupira; [T-030](tarefas/T-030.md) Tinta e poça; [T-031](tarefas/T-031.md) coleção por carta e melhoria; [T-032](tarefas/T-032.md) DP, caixas e baús; [T-033](tarefas/T-033.md) loja; [T-034](tarefas/T-034.md) Capítulo 1 completo; [T-035](tarefas/T-035.md) inimigos andando no mapa.
 - **Próximo passo do dono do projeto:** jogar o Capítulo 1 do menu até o fim e responder às perguntas do [roteiro](docs/playtest-etapa4.md): ritmo, dificuldade (Curupira com 300 de vida), economia de Tinta e DP, e se as cartas de porta bastam para subir de nível. Também reescrever os textos provisórios.
 - **Decisão pendente:** nenhuma de design; as faixas de combo ficam como estão (ver Decisões recentes).
