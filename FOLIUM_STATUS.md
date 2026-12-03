@@ -17,16 +17,16 @@ Jogo de cartas em tempo real para PC (Godot 4, GDScript), no estilo de Kingdom H
 - **Menu inicial** (Batalhar, Montar deck, Caderno de combos), navegável por teclado e controle; ao fim da batalha volta ao menu. "Montar deck" e "Caderno" ainda são telas vazias.
 - **Montar deck** (menu): adicionar e tirar cartas da coleção, limite de 120 pontos (carta 0 custa 10), mínimo de 60 para batalhar; o deck salvo vale na batalha seguinte.
 - **Caderno de combos:** mostra as 5 faixas; as descobertas aparecem reveladas e as outras como `???` (`Descobertos: N/5`).
-- **Exploração (protótipo, botão "Explorar" no menu):** mapa top down com sala 1 (2 inimigos que abrem a batalha existente) e duas salas escolhidas pela porta (Tesouro ou Batalha), cada porta mostrando o destino antes de confirmar e permitindo cancelar. A vida do jogador passa de uma sala para a outra; sala de Tesouro também solta uma carta de porta. Derrota reinicia na sala 1. Ao fim da última sala, resumo com a recompensa (Tesouro 30, Batalha 60, valores de teste) e o número de derrotas; "Jogar de novo" recomeça. Regras das portas: cartas de porta Tesouro e Batalha separadas das de combate, mão de portas, porta com prévia/cancelar/confirmar que gasta uma carta só, queda de carta e carta de emergência contra ficar sem saída.
+- **Exploração (protótipo, botão "Explorar" no menu):** mapa top down com sala 1 (2 inimigos que abrem a batalha existente) e três salas escolhidas pela porta (Tesouro, Batalha ou Descanso), cada porta mostrando o destino antes de confirmar e permitindo cancelar. A vida do jogador passa de uma sala para a outra; sala de Tesouro também solta uma carta de porta, e a sala de Descanso cura metade da vida máxima e solta uma carta. Derrota reinicia na sala 1. Ao fim da última sala, resumo com a recompensa (Tesouro 30, Batalha 60, valores de teste) e o número de derrotas; "Jogar de novo" recomeça. Regras das portas: cartas de porta Tesouro e Batalha separadas das de combate, mão de portas, porta com prévia/cancelar/confirmar que gasta uma carta só, queda de carta e carta de emergência contra ficar sem saída.
 - **A carta fica parada no meio da tela** até a animação do golpe terminar (jogador e inimigo; carta quebrada some na hora).
-- **Último cartão concluído:** [T-022](tarefas/T-022.md). Cartões T-001 a T-022 estão `concluido`.
+- **Último cartão concluído:** [T-023](tarefas/T-023.md). Cartões T-001 a T-023 estão `concluido`.
 - **Abrir:** abrir `game/project.godot` no Godot 4.x e apertar F5 (abre o menu inicial). Teclado: WASD move, J ataca/recarrega, U/O giram, K guarda e, com 3 guardadas, joga o combo. Controle: A, LB/RB, B.
-- **Testes:** comando em [docs/arquitetura.md](docs/arquitetura.md). **Não rodados agora:** o resultado vem do registro do cartão T-022 (82 testes passando, conferido pelo Revisor).
+- **Testes:** comando em [docs/arquitetura.md](docs/arquitetura.md). **Não rodados agora:** o resultado vem do registro do cartão T-023 (85 testes passando, conferido pelo Revisor).
 
 ## 3. Em andamento e próximo passo
 - **Etapa atual:** 3 (portas e salas): protótipo de 2 salas pronto e **sem playtest**; ampliação para partida completa em andamento. A Etapa 1 foi validada pelo dono do projeto (com os ajustes T-020 e T-021); a Etapa 2 ainda está sem playtest completo. Lista do que testar: [docs/playtests-pendentes.md](docs/playtests-pendentes.md); roteiro da Etapa 3: [docs/playtest-etapa3.md](docs/playtest-etapa3.md).
-- **Cartão em execução:** [T-023](tarefas/T-023.md) (sala de descanso).
-- **Próximos cartões (planejados, ainda não enviados):** [T-024](tarefas/T-024.md) sala do chefe provisório e fim da partida; [T-025](tarefas/T-025.md) roteiro de playtest da Etapa 3 completa. Loja, baús coloridos, caixas e o Curupira de verdade ficam para a Etapa 4. Protótipo: mapa curto, cartas de porta separadas das de combate, escolha entre tesouro garantido e batalha com recompensa melhor.
+- **Cartão em execução:** [T-024](tarefas/T-024.md) (sala do chefe provisório e fim da partida).
+- **Próximo cartão (planejado, ainda não enviado):** [T-025](tarefas/T-025.md) roteiro de playtest da Etapa 3 completa. Loja, baús coloridos, caixas e o Curupira de verdade ficam para a Etapa 4. Protótipo: mapa curto, cartas de porta separadas das de combate, escolha entre tesouro garantido e batalha com recompensa melhor.
 - **Decisão pendente:** nenhuma de design; as faixas de combo ficam como estão (ver Decisões recentes).
 - **Valores de teste a confirmar jogando:** duração da carta no ar (0,4 s), chance de combo do inimigo (25%), alcance do golpe (110 px), velocidades, tempos de recarga. Ficam em [game/data/balance.json](game/data/balance.json).
 - **Bloqueios:** nenhum.
@@ -39,6 +39,7 @@ Jogo de cartas em tempo real para PC (Godot 4, GDScript), no estilo de Kingdom H
 - **Inimigo também faz combos (25% das jogadas)** — para o inimigo disputar o centro da tela. Ver [T-010](tarefas/T-010.md).
 - **Perfil salvo em arquivo (coleção, deck, combos descobertos)** — para o deck e o caderno sobreviverem entre sessões. Ver [T-011](tarefas/T-011.md).
 - **"Combo descoberto!" registra ao jogar, não ao acertar** — para o aviso não depender de o golpe acertar. Ver [T-012](tarefas/T-012.md).
+- **Partida da Etapa 3 com 3 salas escolhidas** — para o Descanso poder ser usado antes de uma sala útil; valor de teste `run.chosen_rooms` = 3. Ver [T-023](tarefas/T-023.md).
 - **Etapa 3 continua com salas encadeadas, descanso e chefe provisório** — autorizado pelo dono do projeto antes do playtest do protótipo. Ver [T-022](tarefas/T-022.md) a [T-025](tarefas/T-025.md).
 - **Etapa 3 pode começar antes do playtest da Etapa 2** — autorizado pelo dono do projeto; os testes pendentes ficam em [docs/playtests-pendentes.md](docs/playtests-pendentes.md).
 - **Faixas de combo: manter o provisório** — todas jogáveis desde o início; "Combo descoberto!" só avisa e registra no caderno. Decidido pelo dono do projeto. Ver [T-012](tarefas/T-012.md) e [T-016](tarefas/T-016.md).
@@ -47,4 +48,4 @@ Jogo de cartas em tempo real para PC (Godot 4, GDScript), no estilo de Kingdom H
 
 ## Divergências entre as fontes
 - Nenhuma divergência relevante entre as fontes no momento da consulta.
-- Os resultados de testes (31, 32, 34, 43, 48, 53, 55, 61, 65, 71, 76, 81, 82) vêm do registro de cada cartão; nenhum foi rodado de novo para este documento.
+- Os resultados de testes (31, 32, 34, 43, 48, 53, 55, 61, 65, 71, 76, 81, 82, 85) vêm do registro de cada cartão; nenhum foi rodado de novo para este documento.

@@ -19,6 +19,7 @@ static var defeated_enemy_ids: Array[int] = []
 static var current_enemy_id: int = -1
 static var reward_complete: bool = false
 static var chest_opened: bool = false
+static var rest_used: bool = false
 static var reward_points: int = 0
 static var defeats: int = 0
 static var player_hp: float = 0.0
@@ -52,6 +53,7 @@ static func start(balance: BalanceScript, reset_defeats: bool = true) -> void:
 	current_enemy_id = -1
 	reward_complete = false
 	chest_opened = false
+	rest_used = false
 	reward_points = 0
 	route_name = ""
 	route_history.clear()
@@ -70,6 +72,7 @@ static func enter_next_room(destination_type: int) -> bool:
 	defeated_enemy_ids.clear()
 	current_enemy_id = -1
 	chest_opened = false
+	rest_used = false
 	reward_complete = false
 	_emergency_granted_this_room = false
 	if room_type == DoorCardScript.RoomType.BATTLE:
@@ -89,6 +92,20 @@ static func complete_treasure() -> bool:
 	var dropped: DoorCardScript = door_hand.drop_for_room(false, initial_card, _rng)
 	_complete_room("Tesouro", int(_balance.get_value("run.reward_treasure")))
 	notice = "Sala concluida. Nova carta: %s." % dropped.room_name()
+	ensure_not_stuck()
+	return true
+
+
+static func complete_rest() -> bool:
+	if room_type != DoorCardScript.RoomType.REST or room_complete or rest_used:
+		return false
+	rest_used = true
+	var max_hp: float = float(_balance.get_value("player.hp_start"))
+	var heal_amount: float = max_hp * float(_balance.get_value("rest.heal_ratio"))
+	player_hp = minf(player_hp + heal_amount, max_hp)
+	var dropped: DoorCardScript = door_hand.drop_for_room(false, initial_card, _rng)
+	_complete_room("Descanso", 0)
+	notice = "Vida recuperada. Nova carta: %s." % dropped.room_name()
 	ensure_not_stuck()
 	return true
 

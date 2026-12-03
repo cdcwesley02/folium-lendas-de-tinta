@@ -59,6 +59,14 @@ func test_battle_door_preview_has_battle_reward_text() -> void:
 	_runner.assert_eq(preview["text"], "Batalha, recompensa maior", "Preview deve informar recompensa maior")
 
 
+func test_rest_door_preview_explains_healing() -> void:
+	var hand: DoorHand = DoorHandScript.new(BalanceScript.new())
+	var rest_card: DoorCard = DoorCardScript.new(DoorCard.RoomType.REST)
+	hand.add(rest_card)
+	var preview: Variant = DoorScript.new(hand).preview(rest_card)
+	_runner.assert_eq(preview["text"], "Descanso: recupera vida", "Preview informa a cura")
+
+
 func test_card_not_in_hand_is_rejected_without_mutation() -> void:
 	var hand: DoorHand = DoorHandScript.new(BalanceScript.new())
 	var door: Door = DoorScript.new(hand)
@@ -84,10 +92,23 @@ func test_first_room_drop_is_opposite_and_later_drops_are_seeded() -> void:
 	var second_later: DoorCard = second_hand.drop_for_room(false, second_hand.cards()[0], second_rng)
 	_runner.assert_eq(first_later.room_type, second_later.room_type, "Mesma semente deve repetir o sorteio")
 	_runner.assert_true(
-		first_later.room_type == DoorCard.RoomType.TREASURE or first_later.room_type == DoorCard.RoomType.BATTLE,
+		first_later.room_type == DoorCard.RoomType.TREASURE
+		or first_later.room_type == DoorCard.RoomType.BATTLE
+		or first_later.room_type == DoorCard.RoomType.REST,
 		"Queda posterior deve sortear um dos tipos permitidos"
 	)
 	_runner.assert_eq(first_hand.size(), 2, "Queda posterior deve entrar direto na mão")
+
+
+func test_seeded_later_drops_can_return_all_three_room_types() -> void:
+	var seen: Dictionary = {}
+	for seed: int in range(64):
+		var hand: DoorHand = DoorHandScript.new(BalanceScript.new())
+		var rng: RandomNumberGenerator = RandomNumberGenerator.new()
+		rng.seed = seed
+		var dropped: DoorCard = hand.drop_for_room(false, hand.cards()[0], rng)
+		seen[dropped.room_type] = true
+	_runner.assert_eq(seen.size(), 3, "Sementes fixas podem sortear Batalha, Tesouro e Descanso")
 
 
 func test_ensure_not_stuck_grants_emergency_battle_card_only_when_needed() -> void:

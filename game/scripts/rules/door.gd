@@ -14,10 +14,14 @@ func _init(hand: DoorHandScript) -> void:
 func preview(card: DoorCardScript) -> Variant:
 	if _hand == null or not _hand.contains(card):
 		return null
-	var destination_text: String = (
-		"Tesouro garantido" if card.room_type == DoorCardScript.RoomType.TREASURE
-		else "Batalha, recompensa maior"
-	)
+	var destination_text: String
+	match card.room_type:
+		DoorCardScript.RoomType.TREASURE:
+			destination_text = "Tesouro garantido"
+		DoorCardScript.RoomType.REST:
+			destination_text = "Descanso: recupera vida"
+		_:
+			destination_text = "Batalha, recompensa maior"
 	return {"room_type": card.room_type, "text": destination_text}
 
 

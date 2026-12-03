@@ -1,7 +1,7 @@
 class_name DoorCard
 extends RefCounted
 
-enum RoomType { TREASURE, BATTLE }
+enum RoomType { TREASURE, BATTLE, REST }
 
 var room_type: RoomType
 
@@ -11,7 +11,13 @@ func _init(destination: RoomType) -> void:
 
 
 func room_name() -> String:
-	return "Tesouro" if room_type == RoomType.TREASURE else "Batalha"
+	match room_type:
+		RoomType.TREASURE:
+			return "Tesouro"
+		RoomType.REST:
+			return "Descanso"
+		_:
+			return "Batalha"
 
 
 func opposite_room_type() -> RoomType:
@@ -24,4 +30,6 @@ static func from_name(value: String) -> DoorCard:
 			return new(RoomType.TREASURE)
 		"batalha":
 			return new(RoomType.BATTLE)
+		"descanso":
+			return new(RoomType.REST)
 	return null

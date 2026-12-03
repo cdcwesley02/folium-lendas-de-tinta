@@ -42,10 +42,13 @@
   "run": {
     "start_door_card": "batalha",
     "first_room_enemies": 2,
-    "chosen_rooms": 2,
+    "chosen_rooms": 3,
     "chosen_room_enemies": 1,
     "reward_treasure": 30,
     "reward_battle": 60
+  },
+  "rest": {
+    "heal_ratio": 0.5
   },
   "combos": {
     "folium": [1, 9],

@@ -24,6 +24,7 @@ var _enemy_markers: Dictionary = {}
 var _world_objects: Array[Control] = []
 var _door_marker: ColorRect
 var _chest_marker: ColorRect
+var _rest_marker: ColorRect
 var _door_panel: DoorPanel
 var _move_speed: float
 
@@ -78,6 +79,7 @@ func _build_room() -> void:
 	_enemy_markers.clear()
 	_door_marker = null
 	_chest_marker = null
+	_rest_marker = null
 	_player = _make_marker("VOCÊ", PLAYER_SIZE, Color(0.33, 0.75, 0.96, 1.0))
 	_player.position = Vector2(_floor_rect.position.x + 24.0, _floor_rect.get_center().y - PLAYER_SIZE.y * 0.5)
 	_add_world_object(_player)
@@ -86,6 +88,8 @@ func _build_room() -> void:
 		room_title += " — Batalha"
 	elif ExploreRunScript.room_type == DoorCardScript.RoomType.TREASURE:
 		room_title += " — Tesouro"
+	elif ExploreRunScript.room_type == DoorCardScript.RoomType.REST:
+		room_title += " — Descanso"
 	else:
 		room_title += " — Batalha"
 	_header.text = "Exploração · %s" % room_title
@@ -116,6 +120,13 @@ func _build_room() -> void:
 				_floor_rect.get_center().y - _chest_marker.size.y * 0.5
 			)
 			_add_world_object(_chest_marker)
+	if ExploreRunScript.room_type == DoorCardScript.RoomType.REST and not ExploreRunScript.rest_used:
+		_rest_marker = _make_marker("DESCANSO", Vector2(94, 54), Color(0.53, 0.73, 0.55, 1.0))
+		_rest_marker.position = Vector2(
+			_floor_rect.position.x + _floor_rect.size.x * 0.67,
+			_floor_rect.get_center().y - _rest_marker.size.y * 0.5
+		)
+		_add_world_object(_rest_marker)
 
 
 func _make_marker(text: String, marker_size: Vector2, marker_color: Color) -> ColorRect:
@@ -157,6 +168,13 @@ func _interact() -> void:
 		return
 	if _chest_marker != null and _near_marker(_chest_marker, 76.0):
 		if ExploreRunScript.complete_treasure():
+			if ExploreRunScript.reward_complete:
+				get_tree().change_scene_to_file(SUMMARY_SCENE_PATH)
+			else:
+				_build_room()
+				_apply_door_protection()
+	if _rest_marker != null and _near_marker(_rest_marker, 88.0):
+		if ExploreRunScript.complete_rest():
 			if ExploreRunScript.reward_complete:
 				get_tree().change_scene_to_file(SUMMARY_SCENE_PATH)
 			else:
@@ -209,7 +227,11 @@ func _update_hud() -> void:
 	var door_names: PackedStringArray = []
 	for card: DoorCardScript in ExploreRunScript.door_hand.cards():
 		door_names.append(card.room_name())
-	var room_detail: String = "Tesouro" if ExploreRunScript.room_type == DoorCardScript.RoomType.TREASURE else "Batalha"
+	var room_detail: String = "Batalha"
+	if ExploreRunScript.room_type == DoorCardScript.RoomType.TREASURE:
+		room_detail = "Tesouro"
+	elif ExploreRunScript.room_type == DoorCardScript.RoomType.REST:
+		room_detail = "Descanso"
 	var room_text: String = "Sala %d — %s" % [ExploreRunScript.room_number, room_detail]
 	_status.text = "%s    Portas: %s    Inimigos: %d" % [
 		room_text, ", ".join(door_names), ExploreRunScript.enemies_remaining,

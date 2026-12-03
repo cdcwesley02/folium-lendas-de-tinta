@@ -2,14 +2,14 @@
 
 Lista do que o Wesley precisa jogar e validar. Marque `[x]` quando estiver ok; se algo estiver errado, escreva em **Notas** e avise o Planejador. Atualizado pelo Planejador a cada etapa. Como abrir o jogo e os controles: [FOLIUM_STATUS.md](../FOLIUM_STATUS.md).
 
-## Etapa 1 — Batalha (parcialmente testada em 2026-12-03)
-- [ ] J ataca; a carta sobe do carrossel (esquerda) até o meio e fica lá até o golpe terminar.
-- [ ] A carta fica parada no meio por ~0,6 s depois de chegar, até o golpe terminar (validado na Etapa 1).
-- [ ] O personagem avança contra o inimigo ao golpear; o alvo pisca ao ser atingido; o inimigo faz o mesmo.
-- [ ] Choque: uma carta maior quebra a menor e quem perde fica atordoado (~0,8 s). Zero perde para qualquer carta. Empate anula as duas.
-- [ ] Recarga: com a carta vazia, segurar J enche a barra e o deck volta (com menos cartas a cada recarga).
-- [ ] U/O giram o carrossel; Q/E não fazem nada. Controle: A, LB/RB.
-- [ ] Vitória e derrota aparecem e J (ou A) volta ao menu.
+## Etapa 1 — Batalha (validada pelo Wesley em 2026-12-03)
+- [x] J ataca; a carta sobe do carrossel (esquerda) até o meio e fica lá até o golpe terminar.
+- [x] A carta fica parada no meio por ~0,6 s depois de chegar, até o golpe terminar (validado na Etapa 1).
+- [x] O personagem avança contra o inimigo ao golpear; o alvo pisca ao ser atingido; o inimigo faz o mesmo.
+- [x] Choque: uma carta maior quebra a menor e quem perde fica atordoado (~0,8 s). Zero perde para qualquer carta. Empate anula as duas.
+- [x] Recarga: com a carta vazia, segurar J enche a barra e o deck volta (com menos cartas a cada recarga).
+- [x] U/O giram o carrossel; Q/E não fazem nada. Controle: A, LB/RB.
+- [x] Vitória e derrota aparecem e J (ou A) volta ao menu.
 - Notas:
 
 ## Etapa 2 — Combos, deck e menus (combos testados; menus pendentes)

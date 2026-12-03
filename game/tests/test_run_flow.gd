@@ -16,18 +16,22 @@ func _init(runner: SceneTree) -> void:
 	_runner = runner
 
 
-func test_three_room_reward_combinations_finish_at_summary() -> void:
+func test_four_room_reward_combinations_finish_at_summary() -> void:
 	var combinations: Array = [
-		[DoorCardScript.RoomType.TREASURE, DoorCardScript.RoomType.TREASURE],
-		[DoorCardScript.RoomType.TREASURE, DoorCardScript.RoomType.BATTLE],
-		[DoorCardScript.RoomType.BATTLE, DoorCardScript.RoomType.TREASURE],
-		[DoorCardScript.RoomType.BATTLE, DoorCardScript.RoomType.BATTLE],
+		[DoorCardScript.RoomType.TREASURE, DoorCardScript.RoomType.TREASURE, DoorCardScript.RoomType.TREASURE],
+		[DoorCardScript.RoomType.TREASURE, DoorCardScript.RoomType.TREASURE, DoorCardScript.RoomType.BATTLE],
+		[DoorCardScript.RoomType.TREASURE, DoorCardScript.RoomType.BATTLE, DoorCardScript.RoomType.TREASURE],
+		[DoorCardScript.RoomType.TREASURE, DoorCardScript.RoomType.BATTLE, DoorCardScript.RoomType.BATTLE],
+		[DoorCardScript.RoomType.BATTLE, DoorCardScript.RoomType.TREASURE, DoorCardScript.RoomType.TREASURE],
+		[DoorCardScript.RoomType.BATTLE, DoorCardScript.RoomType.TREASURE, DoorCardScript.RoomType.BATTLE],
+		[DoorCardScript.RoomType.BATTLE, DoorCardScript.RoomType.BATTLE, DoorCardScript.RoomType.TREASURE],
+		[DoorCardScript.RoomType.BATTLE, DoorCardScript.RoomType.BATTLE, DoorCardScript.RoomType.BATTLE],
 	]
-	var expected_rewards: Array[int] = [120, 150, 150, 180]
+	var expected_rewards: Array[int] = [150, 180, 180, 210, 180, 210, 210, 240]
 	for index: int in range(combinations.size()):
 		var balance: BalanceScript = BalanceScript.new()
 		ExploreRunScript.start(balance)
-		_runner.assert_eq(ExploreRunScript.total_rooms, 3, "Run usa a sala inicial e duas salas escolhidas")
+		_runner.assert_eq(ExploreRunScript.total_rooms, 4, "Run usa a sala inicial e tres salas escolhidas")
 		_complete_battle_room(80.0)
 		for room_type: int in combinations[index]:
 			_enter_room(room_type)
@@ -36,7 +40,7 @@ func test_three_room_reward_combinations_finish_at_summary() -> void:
 			else:
 				_complete_battle_room(80.0)
 		_runner.assert_eq(ExploreRunScript.reward_points, expected_rewards[index], "Soma das recompensas da rota")
-		_runner.assert_eq(ExploreRunScript.rooms_completed, 3, "Resumo conta tres salas")
+		_runner.assert_eq(ExploreRunScript.rooms_completed, 4, "Resumo conta quatro salas")
 		_runner.assert_true(ExploreRunScript.reward_complete, "Ultima sala abre o resumo")
 
 
@@ -99,6 +103,38 @@ func test_health_persists_between_battles_and_menu_battle_starts_full() -> void:
 	)
 
 
+func test_rest_heals_half_max_hp_once_and_clamps_to_maximum() -> void:
+	var balance: BalanceScript = BalanceScript.new()
+	ExploreRunScript.start(balance)
+	_complete_battle_room(20.0)
+	_enter_room(DoorCardScript.RoomType.BATTLE)
+	_complete_battle_room(20.0)
+	_enter_room(DoorCardScript.RoomType.REST)
+	var cards_before: int = ExploreRunScript.door_hand.size()
+	var reward_before: int = ExploreRunScript.reward_points
+	_runner.assert_true(ExploreRunScript.complete_rest(), "Descanso pode ser usado")
+	_runner.assert_eq(ExploreRunScript.player_hp, 60.0, "Vida 20 recebe metade de 80")
+	_runner.assert_eq(ExploreRunScript.reward_points, reward_before, "Descanso nao soma pontos")
+	_runner.assert_eq(ExploreRunScript.door_hand.size(), cards_before + 1, "Descanso solta uma carta de porta")
+	_runner.assert_true(ExploreRunScript.room_complete, "Descanso abre a porta de saida")
+	_runner.assert_true(not ExploreRunScript.complete_rest(), "Descanso so pode ser usado uma vez")
+	_runner.assert_eq(ExploreRunScript.player_hp, 60.0, "Segundo uso nao cura de novo")
+	_enter_room(DoorCardScript.RoomType.BATTLE)
+	_runner.assert_eq(
+		BattleScript.starting_player_hp(80.0, EXPLORE_SCENE_PATH, ExploreRunScript.player_hp),
+		60.0,
+		"Sala util seguinte recebe a vida recuperada"
+	)
+
+	ExploreRunScript.start(balance)
+	_complete_battle_room(70.0)
+	_enter_room(DoorCardScript.RoomType.BATTLE)
+	_complete_battle_room(70.0)
+	_enter_room(DoorCardScript.RoomType.REST)
+	_runner.assert_true(ExploreRunScript.complete_rest(), "Segundo descanso pode ser concluido")
+	_runner.assert_eq(ExploreRunScript.player_hp, 80.0, "Cura nao ultrapassa vida maxima")
+
+
 func test_defeat_resets_health_reward_and_run_but_keeps_defeat_count() -> void:
 	var balance: BalanceScript = BalanceScript.new()
 	ExploreRunScript.start(balance)
@@ -128,6 +164,8 @@ func test_every_room_completion_has_a_door_or_final_summary() -> void:
 	_runner.assert_true(not ExploreRunScript.door_hand.is_empty(), "Tesouro deixa carta para proxima porta")
 	_enter_room(DoorCardScript.RoomType.BATTLE)
 	_complete_battle_room(80.0)
+	_enter_room(DoorCardScript.RoomType.TREASURE)
+	ExploreRunScript.complete_treasure()
 	_runner.assert_true(ExploreRunScript.reward_complete, "Ultima sala conclui a partida")
 
 

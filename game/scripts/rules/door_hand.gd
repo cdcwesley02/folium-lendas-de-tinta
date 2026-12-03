@@ -54,7 +54,7 @@ func drop_for_room(
 		destination = initial_card.opposite_room_type()
 	else:
 		assert(rng != null, "O sorteio de portas exige um RandomNumberGenerator injetado.")
-		destination = DoorCardScript.RoomType.TREASURE if rng.randi_range(0, 1) == 0 else DoorCardScript.RoomType.BATTLE
+		destination = rng.randi_range(DoorCardScript.RoomType.TREASURE, DoorCardScript.RoomType.REST)
 	var card: DoorCardScript = DoorCardScript.new(destination)
 	add(card)
 	return card
