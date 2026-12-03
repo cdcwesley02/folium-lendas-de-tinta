@@ -1,6 +1,6 @@
 # Folium: Lendas de Tinta — status
 
-**Data:** 2026-12-02 · **Branch:** `main` · **Commit consultado:** `3a671ec` (igual a `origin/main`); este documento descreve o estado após o T-016, commitado logo em seguida.
+**Data:** 2026-12-02 · **Branch:** `main` · **Commit consultado:** `3a671ec` (igual a `origin/main`); este documento descreve o estado após o T-016 (mais as regras de portas da Etapa 3, ainda sem tela), commitado logo em seguida.
 **Legenda:** *publicado* = no GitHub · *local* = só nesta máquina (este arquivo, até o commit) · *planejado* = só em cartão, sem código.
 
 ## 1. Visão do jogo
@@ -17,15 +17,16 @@ Jogo de cartas em tempo real para PC (Godot 4, GDScript), no estilo de Kingdom H
 - **Menu inicial** (Batalhar, Montar deck, Caderno de combos), navegável por teclado e controle; ao fim da batalha volta ao menu. "Montar deck" e "Caderno" ainda são telas vazias.
 - **Montar deck** (menu): adicionar e tirar cartas da coleção, limite de 120 pontos (carta 0 custa 10), mínimo de 60 para batalhar; o deck salvo vale na batalha seguinte.
 - **Caderno de combos:** mostra as 5 faixas; as descobertas aparecem reveladas e as outras como `???` (`Descobertos: N/5`).
+- **Regras das portas** (só lógica, sem cena): cartas de porta Tesouro e Batalha separadas das de combate, mão de portas, porta com prévia/cancelar/confirmar que gasta uma carta só, queda de carta e carta de emergência contra ficar sem saída.
 - **A carta fica parada no meio da tela** até a animação do golpe terminar (jogador e inimigo; carta quebrada some na hora).
-- **Último cartão concluído:** [T-016](tarefas/T-016.md). Cartões T-001 a T-016 e T-020 estão `concluido`.
+- **Último cartão concluído:** [T-017](tarefas/T-017.md). Cartões T-001 a T-017 e T-020 estão `concluido`.
 - **Abrir:** abrir `game/project.godot` no Godot 4.x e apertar F5 (abre o menu inicial). Teclado: WASD move, J ataca/recarrega, U/O giram, K guarda, L combo. Controle: A, LB/RB, B, X.
-- **Testes:** comando em [docs/arquitetura.md](docs/arquitetura.md). **Não rodados agora:** o resultado vem do registro do cartão T-016 (65 testes passando, conferido pelo Revisor).
+- **Testes:** comando em [docs/arquitetura.md](docs/arquitetura.md). **Não rodados agora:** o resultado vem do registro do cartão T-017 (71 testes passando, conferido pelo Revisor).
 
 ## 3. Em andamento e próximo passo
-- **Etapa atual:** 2 (deck e combos) **implementada, aguardando playtest e validação do dono do projeto**. A Etapa 3 só começa depois disso.
-- **Cartão em execução:** nenhum.
-- **Próximo passo:** playtest da Etapa 2 pelo dono do projeto (menu, montar deck, caderno de combos, combos na batalha). Depois, decidir se a Etapa 3 (portas e salas) começa.
+- **Etapa atual:** 3 (portas e salas, protótipo) **iniciando**, autorizada pelo dono do projeto antes do playtest da Etapa 2, que continua pendente: ver [docs/playtests-pendentes.md](docs/playtests-pendentes.md).
+- **Cartão em execução:** [T-018](tarefas/T-018.md) (cena de exploração e transições).
+- **Próximo cartão:** [T-019](tarefas/T-019.md) recompensas e roteiro de playtest. Protótipo: mapa curto, cartas de porta separadas das de combate, escolha entre tesouro garantido e batalha com recompensa melhor.
 - **Decisão pendente:** nenhuma de design; as faixas de combo ficam como estão (ver Decisões recentes).
 - **Valores de teste a confirmar jogando:** duração da carta no ar (0,4 s), chance de combo do inimigo (25%), alcance do golpe (110 px), velocidades, tempos de recarga. Ficam em [game/data/balance.json](game/data/balance.json).
 - **Bloqueios:** nenhum.
@@ -37,10 +38,11 @@ Jogo de cartas em tempo real para PC (Godot 4, GDScript), no estilo de Kingdom H
 - **Inimigo também faz combos (25% das jogadas)** — para o inimigo disputar o centro da tela. Ver [T-010](tarefas/T-010.md).
 - **Perfil salvo em arquivo (coleção, deck, combos descobertos)** — para o deck e o caderno sobreviverem entre sessões. Ver [T-011](tarefas/T-011.md).
 - **"Combo descoberto!" registra ao jogar, não ao acertar** — para o aviso não depender de o golpe acertar. Ver [T-012](tarefas/T-012.md).
+- **Etapa 3 pode começar antes do playtest da Etapa 2** — autorizado pelo dono do projeto; os testes pendentes ficam em [docs/playtests-pendentes.md](docs/playtests-pendentes.md).
 - **Faixas de combo: manter o provisório** — todas jogáveis desde o início; "Combo descoberto!" só avisa e registra no caderno. Decidido pelo dono do projeto. Ver [T-012](tarefas/T-012.md) e [T-016](tarefas/T-016.md).
 - **A carta fica no meio da tela até o golpe terminar** — ajuste do playtest 3: ela sumia assim que chegava. Ver [T-020](tarefas/T-020.md).
 - **Deck mínimo para batalhar = metade do limite de pontos (60 de 120)** — decidido pelo dono do projeto; vai para o `balance.json` em [T-014](tarefas/T-014.md).
 
 ## Divergências entre as fontes
 - Nenhuma divergência relevante entre as fontes no momento da consulta.
-- Os resultados de testes (31, 32, 34, 43, 48, 53, 55, 61, 65) vêm do registro de cada cartão; nenhum foi rodado de novo para este documento.
+- Os resultados de testes (31, 32, 34, 43, 48, 53, 55, 61, 65, 71) vêm do registro de cada cartão; nenhum foi rodado de novo para este documento.

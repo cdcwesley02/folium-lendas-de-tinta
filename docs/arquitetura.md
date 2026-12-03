@@ -25,6 +25,7 @@ game/
 - Nenhum número de balanceamento fixo no código: ler de `Balance` (`scripts/rules/balance.gd`, carrega `data/balance.json`). Regras puras recebem os valores por parâmetro/construtor para os testes não dependerem do arquivo.
 - `Profile.shared()` carrega uma instância compartilhada de `user://profile.json` para batalha, menu e caderno. Chame `save()` após mudanças que devam persistir.
 - `class_name` em cada script de regra; nomes de classes e campos seguem o glossário: `Card`, `Deck`, `Clash`, `Combo`, `Balance`.
+- `DoorCard` e `DoorHand` são estado de portas da partida, sem mistura com `Card` ou `Profile`; `Door` só gasta a carta após confirmação.
 - snake_case para funções e variáveis; PascalCase para classes; sinais no passado (`card_broken`, `reload_finished`).
 - Input só pelo Input Map com ações nomeadas: `move_left/right/up/down`, `attack`, `store_card`, `deck_prev`, `deck_next`.
 - UI não altera estado do jogo; reage a sinais.

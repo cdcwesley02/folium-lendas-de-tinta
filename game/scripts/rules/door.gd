@@ -1,0 +1,39 @@
+class_name Door
+extends RefCounted
+
+const DoorCardScript = preload("res://scripts/rules/door_card.gd")
+const DoorHandScript = preload("res://scripts/rules/door_hand.gd")
+
+var _hand: DoorHandScript
+
+
+func _init(hand: DoorHandScript) -> void:
+	_hand = hand
+
+
+func preview(card: DoorCardScript) -> Variant:
+	if _hand == null or not _hand.contains(card):
+		return null
+	var destination_text: String = (
+		"Tesouro garantido" if card.room_type == DoorCardScript.RoomType.TREASURE
+		else "Batalha, recompensa maior"
+	)
+	return {"room_type": card.room_type, "text": destination_text}
+
+
+func confirm(card: DoorCardScript) -> Variant:
+	var destination: Variant = preview(card)
+	if destination == null or not _hand.remove(card):
+		return null
+	return destination
+
+
+func cancel() -> void:
+	pass
+
+
+static func ensure_not_stuck(hand: DoorHandScript, em_sala_com_saida_fechada: bool) -> bool:
+	if hand == null or not em_sala_com_saida_fechada or not hand.is_empty():
+		return false
+	hand.add(DoorCardScript.new(DoorCardScript.RoomType.BATTLE))
+	return true

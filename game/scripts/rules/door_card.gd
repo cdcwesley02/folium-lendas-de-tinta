@@ -1,0 +1,27 @@
+class_name DoorCard
+extends RefCounted
+
+enum RoomType { TREASURE, BATTLE }
+
+var room_type: RoomType
+
+
+func _init(destination: RoomType) -> void:
+	room_type = destination
+
+
+func room_name() -> String:
+	return "Tesouro" if room_type == RoomType.TREASURE else "Batalha"
+
+
+func opposite_room_type() -> RoomType:
+	return RoomType.BATTLE if room_type == RoomType.TREASURE else RoomType.TREASURE
+
+
+static func from_name(value: String) -> DoorCard:
+	match value.to_lower():
+		"tesouro":
+			return new(RoomType.TREASURE)
+		"batalha":
+			return new(RoomType.BATTLE)
+	return null

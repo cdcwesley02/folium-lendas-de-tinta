@@ -38,6 +38,9 @@
     "cards_lost": 2,
     "min_cards": 5
   },
+  "run": {
+    "start_door_card": "batalha"
+  },
   "combos": {
     "folium": [1, 9],
     "atramentum": [10, 20],
