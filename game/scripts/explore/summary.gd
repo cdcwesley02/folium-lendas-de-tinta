@@ -2,6 +2,7 @@ extends Control
 
 const BalanceScript = preload("res://scripts/rules/balance.gd")
 const ExploreRunScript = preload("res://scripts/explore/explore_run.gd")
+const ProfileScript = preload("res://scripts/rules/profile.gd")
 const EXPLORE_SCENE_PATH: String = "res://scenes/explore/explore.tscn"
 const MAIN_MENU_SCENE_PATH: String = "res://scenes/menu/main_menu.tscn"
 
@@ -33,7 +34,8 @@ func _ready() -> void:
 	_reward.text = "Recompensa: %d" % ExploreRunScript.reward_points
 	_rooms.text = "Salas concluídas: %d" % ExploreRunScript.rooms_completed
 	_defeats.text = "Derrotas nesta partida: %d" % ExploreRunScript.defeats
-	var max_hp: float = float(BalanceScript.new().get_value("player.hp_start"))
+	var balance: BalanceScript = BalanceScript.new()
+	var max_hp: float = ProfileScript.shared().max_hp(balance)
 	_final_hp.text = final_hp_text(ExploreRunScript.player_hp, max_hp)
 	_replay.focus_neighbor_left = _replay.get_path_to(_menu)
 	_replay.focus_neighbor_right = _replay.get_path_to(_menu)

@@ -36,9 +36,42 @@ func test_save_and_load_keep_the_profile_data() -> void:
 	profile.deck["9"] += 1
 	profile.discover("folium")
 	profile.discover("finis")
+	profile.level = 4
+	profile.xp = 27
+	profile.hp_upgrades = 1
+	profile.card_point_upgrades = 2
+	profile.damage_upgrades = 3
+	profile.pending_levels = 1
 	_runner.assert_eq(profile.save(TEST_PATH), OK, "Sobrescreve com os dados novos")
 	var loaded: ProfileScript = ProfileScript.load(TEST_PATH, _balance)
 	_runner.assert_eq(loaded.to_dict(), profile.to_dict(), "Carrega coleção, deck e descobertas")
+	_remove_test_file()
+
+
+func test_old_profile_without_progress_fields_starts_at_level_one() -> void:
+	var data: Dictionary = ProfileScript.new_default(_balance).to_dict()
+	data.erase("level")
+	data.erase("xp")
+	data.erase("hp_upgrades")
+	data.erase("card_point_upgrades")
+	data.erase("damage_upgrades")
+	data.erase("pending_levels")
+	var file: FileAccess = FileAccess.open(TEST_PATH, FileAccess.WRITE)
+	_runner.assert_true(file != null, "Pode criar arquivo de perfil legado")
+	if file == null:
+		return
+	file.store_string(JSON.stringify(data))
+	file.close()
+	var loaded: ProfileScript = ProfileScript.load(TEST_PATH, _balance)
+	_runner.assert_true(loaded != null, "Perfil antigo continua válido")
+	if loaded == null:
+		_remove_test_file()
+		return
+	_runner.assert_eq(loaded.level, 1, "Perfil antigo começa no nível 1")
+	_runner.assert_eq(loaded.xp, 0, "Perfil antigo começa sem XP")
+	_runner.assert_eq(loaded.hp_upgrades, 0, "Perfil antigo não tem escolhas de HP")
+	_runner.assert_eq(loaded.card_point_upgrades, 0, "Perfil antigo não tem escolhas de pontos")
+	_runner.assert_eq(loaded.damage_upgrades, 0, "Perfil antigo não tem escolhas de Dano")
 	_remove_test_file()
 
 

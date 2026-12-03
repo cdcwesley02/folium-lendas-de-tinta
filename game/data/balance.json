@@ -3,6 +3,7 @@
   "player": {
     "hp_start": 80,
     "damage_start": 2,
+    "damage_per_level": 1,
     "move_speed": 280,
     "hp_per_level": 15,
     "card_points_start": 120,

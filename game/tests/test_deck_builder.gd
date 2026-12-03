@@ -72,5 +72,13 @@ func test_to_counts_returns_profile_format_without_exposing_state() -> void:
 	_runner.assert_eq(builder.count_in_deck(2), 2, "Contagens retornadas não devem expor o estado")
 
 
+func test_builder_applies_level_point_limit_bonus() -> void:
+	var builder: DeckBuilder = DeckBuilderScript.new({"9": 15}, {}, 10, 120, 0.0, 10) as DeckBuilder
+	_runner.assert_eq(builder.limit(), 130, "Limite inclui bônus de nível")
+	for _copy: int in range(14):
+		_runner.assert_true(builder.add(9), "Bônus permite chegar a 126 pontos")
+	_runner.assert_true(not builder.add(9), "Limite efetivo recusa passar de 130 pontos")
+
+
 func _builder(collection: Dictionary, deck: Dictionary) -> DeckBuilder:
 	return DeckBuilderScript.new(collection, deck, 10, 120) as DeckBuilder

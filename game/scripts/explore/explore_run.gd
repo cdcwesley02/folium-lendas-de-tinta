@@ -5,6 +5,7 @@ const BalanceScript = preload("res://scripts/rules/balance.gd")
 const DoorCardScript = preload("res://scripts/rules/door_card.gd")
 const DoorHandScript = preload("res://scripts/rules/door_hand.gd")
 const DoorScript = preload("res://scripts/rules/door.gd")
+const ProfileScript = preload("res://scripts/rules/profile.gd")
 
 static var active: bool = false
 static var room_number: int = 1
@@ -52,7 +53,7 @@ static func start(balance: BalanceScript, reset_defeats: bool = true) -> void:
 	_rng.randomize()
 	enemy_total = int(balance.get_value("run.first_room_enemies"))
 	enemies_remaining = enemy_total
-	player_hp = float(balance.get_value("player.hp_start"))
+	player_hp = ProfileScript.shared().max_hp(balance)
 	defeated_enemy_ids.clear()
 	current_enemy_id = -1
 	reward_complete = false
@@ -125,7 +126,7 @@ static func complete_rest() -> bool:
 	if room_type != DoorCardScript.RoomType.REST or room_complete or rest_used:
 		return false
 	rest_used = true
-	var max_hp: float = float(_balance.get_value("player.hp_start"))
+	var max_hp: float = ProfileScript.shared().max_hp(_balance)
 	var heal_amount: float = max_hp * float(_balance.get_value("rest.heal_ratio"))
 	player_hp = minf(player_hp + heal_amount, max_hp)
 	var dropped: DoorCardScript = door_hand.drop_for_room(false, initial_card, _rng)
@@ -151,7 +152,7 @@ static func finish_battle(victory: bool, remaining_player_hp: float = -1.0) -> v
 		ensure_not_stuck()
 		return
 	if remaining_player_hp >= 0.0:
-		player_hp = minf(remaining_player_hp, float(_balance.get_value("player.hp_start")))
+		player_hp = minf(remaining_player_hp, ProfileScript.shared().max_hp(_balance))
 	if current_enemy_id < 0 or defeated_enemy_ids.has(current_enemy_id):
 		return
 	defeated_enemy_ids.append(current_enemy_id)

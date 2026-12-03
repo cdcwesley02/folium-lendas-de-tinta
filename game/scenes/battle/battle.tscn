@@ -95,9 +95,9 @@ horizontal_alignment = 1
 vertical_alignment = 1
 
 [node name="Restart" type="Label" parent="HUD/Result"]
-offset_top = 378.0
+offset_top = 530.0
 offset_right = 1280.0
-offset_bottom = 418.0
+offset_bottom = 570.0
 theme_override_font_sizes/font_size = 22
 text = "J / A para voltar ao menu"
 horizontal_alignment = 1

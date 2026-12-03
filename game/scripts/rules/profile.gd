@@ -11,6 +11,12 @@ static var _shared_instance: Profile
 var collection: Dictionary = {}
 var deck: Dictionary = {}
 var discovered_combos: Array[String] = []
+var level: int = 1
+var xp: int = 0
+var hp_upgrades: int = 0
+var card_point_upgrades: int = 0
+var damage_upgrades: int = 0
+var pending_levels: int = 0
 
 
 static func shared() -> Profile:
@@ -34,6 +40,12 @@ func to_dict() -> Dictionary:
 		"collection": collection.duplicate(),
 		"deck": deck.duplicate(),
 		"discovered_combos": discovered_combos.duplicate(),
+		"level": level,
+		"xp": xp,
+		"hp_upgrades": hp_upgrades,
+		"card_point_upgrades": card_point_upgrades,
+		"damage_upgrades": damage_upgrades,
+		"pending_levels": pending_levels,
 	}
 
 
@@ -41,7 +53,19 @@ static func from_dict(data: Dictionary) -> Profile:
 	var collection_counts: Variant = _read_counts(data.get("collection"))
 	var deck_counts: Variant = _read_counts(data.get("deck"))
 	var combo_names: Variant = data.get("discovered_combos")
+	var level_value: Variant = _read_integer(data.get("level", 1))
+	var xp_value: Variant = _read_integer(data.get("xp", 0))
+	var hp_upgrades_value: Variant = _read_integer(data.get("hp_upgrades", 0))
+	var card_point_upgrades_value: Variant = _read_integer(data.get("card_point_upgrades", 0))
+	var damage_upgrades_value: Variant = _read_integer(data.get("damage_upgrades", 0))
+	var pending_levels_value: Variant = _read_integer(data.get("pending_levels", 0))
 	if collection_counts == null or deck_counts == null or not combo_names is Array:
+		return null
+	if (
+		level_value == null or int(level_value) < 1 or xp_value == null
+		or hp_upgrades_value == null or card_point_upgrades_value == null
+		or damage_upgrades_value == null or pending_levels_value == null
+	):
 		return null
 
 	for number: String in deck_counts:
@@ -51,6 +75,12 @@ static func from_dict(data: Dictionary) -> Profile:
 	var profile: Profile = new()
 	profile.collection = collection_counts
 	profile.deck = deck_counts
+	profile.level = int(level_value)
+	profile.xp = int(xp_value)
+	profile.hp_upgrades = int(hp_upgrades_value)
+	profile.card_point_upgrades = int(card_point_upgrades_value)
+	profile.damage_upgrades = int(damage_upgrades_value)
+	profile.pending_levels = int(pending_levels_value)
 	for combo_name: Variant in combo_names:
 		if not combo_name is String or not profile.discover(combo_name):
 			return null
@@ -109,6 +139,37 @@ func discover(combo_name: String) -> bool:
 		return false
 	discovered_combos.append(combo_name)
 	return true
+
+
+func max_hp(balance: BalanceScript) -> float:
+	var base_hp: float = float(balance.get_value("player.hp_start"))
+	var hp_per_level: float = float(balance.get_value("player.hp_per_level"))
+	return base_hp + hp_upgrades * hp_per_level
+
+
+func card_point_limit(balance: BalanceScript) -> int:
+	var base_points: int = int(balance.get_value("player.card_points_start"))
+	var points_per_level: int = int(balance.get_value("player.card_points_per_level"))
+	return base_points + card_point_upgrades * points_per_level
+
+
+func damage_value(balance: BalanceScript) -> float:
+	var base_damage: float = float(balance.get_value("player.damage_start"))
+	var damage_per_level: float = float(balance.get_value("player.damage_per_level"))
+	return base_damage + damage_upgrades * damage_per_level
+
+
+static func _read_integer(value: Variant) -> Variant:
+	if value == null:
+		return null
+	if not value is int and not value is float:
+		return null
+	if value is float and (not is_finite(value) or value != floorf(value)):
+		return null
+	var integer_value: int = int(value)
+	if integer_value < 0:
+		return null
+	return integer_value
 
 
 static func _read_counts(value: Variant) -> Variant:

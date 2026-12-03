@@ -1,5 +1,7 @@
 extends Control
 
+signal victory_xp_animation_finished
+
 const CardScript = preload("res://scripts/rules/card.gd")
 const DeckScript = preload("res://scripts/rules/deck.gd")
 const ComboScript = preload("res://scripts/rules/combo.gd")
@@ -32,6 +34,10 @@ const DISCOVERY_NOTICE_SECONDS: float = 1.5
 @onready var _combo_title: Label = $ComboAirborne/Title
 @onready var _discovery_notice: Label = $DiscoveryNotice
 @onready var _discovery_timer: Timer = $DiscoveryTimer
+@onready var _victory_xp: VBoxContainer = $VictoryXP
+@onready var _victory_xp_amount: Label = $VictoryXP/Amount
+@onready var _victory_xp_progress: ProgressBar = $VictoryXP/Progress
+@onready var _victory_xp_status: Label = $VictoryXP/Status
 
 var _enemy_combo_airborne: Control
 var _enemy_combo_cards: Array[ColorRect] = []
@@ -54,6 +60,26 @@ func _ready() -> void:
 func set_max_hp(player_hp: float, enemy_hp: float) -> void:
 	_player_bar.max_value = player_hp
 	_enemy_bar.max_value = enemy_hp
+
+
+func show_victory_xp(
+	previous_xp: int, starting_threshold: int, current_xp: int, current_threshold: int,
+	amount: int, levels_gained: int
+) -> void:
+	_victory_xp.show()
+	_victory_xp_amount.text = "+%d XP" % amount
+	_victory_xp_progress.max_value = starting_threshold
+	_victory_xp_progress.value = previous_xp
+	var animation_target: int = starting_threshold if levels_gained > 0 else current_xp
+	_victory_xp_status.text = "XP: %d / %d" % [previous_xp, starting_threshold]
+	var tween: Tween = create_tween()
+	tween.tween_property(_victory_xp_progress, "value", animation_target, 0.9)
+	tween.tween_callback(func() -> void:
+		_victory_xp_progress.max_value = current_threshold
+		_victory_xp_progress.value = current_xp
+		_victory_xp_status.text = "XP: %d / %d" % [current_xp, current_threshold]
+		victory_xp_animation_finished.emit()
+	)
 
 
 func show_discovery(combo_name: String) -> void:

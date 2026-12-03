@@ -8,11 +8,13 @@ const ComboScript = preload("res://scripts/rules/combo.gd")
 const FighterScript = preload("res://scripts/rules/battle_fighter.gd")
 const DeckScript = preload("res://scripts/rules/deck.gd")
 const ProfileScript = preload("res://scripts/rules/profile.gd")
+const LevelingScript = preload("res://scripts/rules/leveling.gd")
 const PlayerScript = preload("res://scripts/battle/player.gd")
 const EnemyScript = preload("res://scripts/battle/enemy.gd")
 const EnemyAIScript = preload("res://scripts/battle/enemy_ai.gd")
 const HUDScript = preload("res://scripts/ui/hud.gd")
 const HUDScene: PackedScene = preload("res://scenes/battle/hud.tscn")
+const LevelUpPanelScene: PackedScene = preload("res://scenes/battle/level_up_panel.tscn")
 const MAIN_MENU_SCENE: String = "res://scenes/menu/main_menu.tscn"
 const EXPLORE_SCENE: String = "res://scenes/explore/explore.tscn"
 const ExploreRunScript = preload("res://scripts/explore/explore_run.gd")
@@ -71,10 +73,12 @@ static func generate_enemy_deck(rng: RandomNumberGenerator, config: Dictionary) 
 @onready var _hud_layer: CanvasLayer = $HUD
 @onready var _result: ColorRect = $HUD/Result
 @onready var _result_title: Label = $HUD/Result/Title
+@onready var _result_restart: Label = $HUD/Result/Restart
 
 var _player_state: FighterScript
 var _enemy_state: FighterScript
 var _profile: ProfileScript
+var _level_up_panel: Control
 var _hud: HUDScript
 var _player_linger: CardLingerScript
 var _enemy_linger: CardLingerScript
@@ -92,6 +96,10 @@ var _vacuum_damage: float
 var _strike_tweens: Dictionary[CanvasItem, Tween] = {}
 var _flash_tweens: Dictionary[CanvasItem, Tween] = {}
 var _enemy_config: Dictionary = {}
+var _enemy_max_hp: float
+var _victory_xp_awarded: bool = false
+var _victory_animation_active: bool = false
+var _awaiting_attack_release: bool = false
 
 
 func configure_enemy(
@@ -112,8 +120,9 @@ func _ready() -> void:
 	var rng: RandomNumberGenerator = RandomNumberGenerator.new()
 	rng.randomize()
 
-	var player_max_hp: float = float(balance.get_value("player.hp_start"))
-	var player_damage: float = float(balance.get_value("player.damage_start"))
+	_profile = ProfileScript.shared()
+	var player_max_hp: float = _profile.max_hp(balance)
+	var player_damage: float = _profile.damage_value(balance)
 	var player_hp: float = starting_player_hp(
 		player_max_hp,
 		return_scene_path if ExploreRunScript.active else MAIN_MENU_SCENE,
@@ -121,6 +130,7 @@ func _ready() -> void:
 	)
 	var enemy_setup: Dictionary = resolve_enemy_config(balance, _enemy_config)
 	var enemy_hp: float = float(enemy_setup["hp"])
+	_enemy_max_hp = enemy_hp
 	_player_state = FighterScript.new(player_hp, player_damage)
 	_enemy_state = FighterScript.new(enemy_hp, float(enemy_setup["damage"]))
 	_player_linger = CardLingerScript.new()
@@ -142,7 +152,6 @@ func _ready() -> void:
 	var cards_lost: int = int(balance.get_value("reload.cards_lost"))
 	var min_cards: int = int(balance.get_value("reload.min_cards"))
 
-	_profile = ProfileScript.shared()
 	_player.deck = DeckScript.new(BattleDecksScript.starting(_profile.deck), cards_lost, min_cards)
 	_player.move_speed = float(balance.get_value("player.move_speed"))
 	_player.reload_hold_seconds = hold_seconds
@@ -163,6 +172,7 @@ func _ready() -> void:
 	_hud = HUDScene.instantiate() as HUDScript
 	_hud_layer.add_child(_hud)
 	_hud_layer.move_child(_hud, 0)
+	_hud.victory_xp_animation_finished.connect(_on_victory_xp_animation_finished)
 	_hud.set_max_hp(player_max_hp, enemy_hp)
 	_update_view()
 
@@ -171,6 +181,12 @@ func _physics_process(delta: float) -> void:
 	_player_linger.tick(delta)
 	_enemy_linger.tick(delta)
 	if _result.visible:
+		if _victory_animation_active or is_instance_valid(_level_up_panel):
+			return
+		if _awaiting_attack_release:
+			if not Input.is_action_pressed("attack"):
+				_awaiting_attack_release = false
+			return
 		if Input.is_action_just_pressed("attack"):
 			if return_scene_path == EXPLORE_SCENE:
 				ExploreRunScript.finish_battle(_enemy_state.hp <= 0.0, _player_state.hp)
@@ -183,8 +199,11 @@ func _physics_process(delta: float) -> void:
 	_player_state.advance(delta, _enemy_state, in_reach, _damage_multiplier)
 	_enemy_state.advance(delta, _player_state, in_reach, _damage_multiplier)
 	if _enemy_state.hp == 0.0 or _player_state.hp == 0.0:
-		_result_title.text = "Vitória" if _enemy_state.hp == 0.0 else "Derrota"
+		var victory: bool = _enemy_state.hp == 0.0
+		_result_title.text = "Vitória" if victory else "Derrota"
 		_result.show()
+		if victory and not _victory_xp_awarded:
+			_award_victory_xp()
 		_update_view()
 		return
 
@@ -249,6 +268,69 @@ func _record_discovery(combo_name: String) -> bool:
 		if _discovery_save_pending:
 			push_warning("Não foi possível gravar a descoberta no perfil: %s." % error_string(save_error))
 	return is_new
+
+
+func _award_victory_xp() -> void:
+	_victory_xp_awarded = true
+	var balance: BalanceScript = BalanceScript.new()
+	var xp_path: String = "xp.common"
+	if ExploreRunScript.active and ExploreRunScript.boss_room:
+		xp_path = "xp.boss"
+	var amount: int = int(balance.get_value(xp_path))
+	var award: Dictionary = LevelingScript.award_xp(_profile, amount, balance)
+	var save_error: Error = _profile.save()
+	if save_error != OK:
+		push_warning("Não foi possível gravar a experiência: %s." % error_string(save_error))
+	_victory_animation_active = true
+	_result_restart.text = "Aguarde a experiência e escolha sua melhoria"
+	_hud.show_victory_xp(
+		int(award["previous_xp"]),
+		int(award["starting_threshold"]),
+		int(award["xp"]),
+		int(award["xp_to_next"]),
+		amount,
+		int(award["levels_gained"])
+	)
+
+
+func _on_victory_xp_animation_finished() -> void:
+	_victory_animation_active = false
+	if _profile.pending_levels > 0:
+		_show_level_up_panel()
+	else:
+		_awaiting_attack_release = true
+		_result_restart.text = "J / A para continuar"
+
+
+func _show_level_up_panel() -> void:
+	var panel: Control = LevelUpPanelScene.instantiate() as Control
+	panel.connect("upgrade_chosen", _on_level_up_chosen)
+	_level_up_panel = panel
+	_hud_layer.add_child(panel)
+	panel.call("configure", BalanceScript.new())
+
+
+func _on_level_up_chosen(upgrade: int) -> void:
+	if not LevelingScript.choose_upgrade(_profile, upgrade):
+		return
+	var balance: BalanceScript = BalanceScript.new()
+	if bool(balance.get_value("level.full_heal_on_level_up")):
+		var max_hp: float = _profile.max_hp(balance)
+		_player_state.hp = max_hp
+		if ExploreRunScript.active:
+			ExploreRunScript.player_hp = max_hp
+		_hud.set_max_hp(max_hp, _enemy_max_hp)
+	var save_error: Error = _profile.save()
+	if save_error != OK:
+		push_warning("Não foi possível gravar a melhoria: %s." % error_string(save_error))
+	_level_up_panel.queue_free()
+	_level_up_panel = null
+	_update_view()
+	if _profile.pending_levels > 0:
+		_show_level_up_panel()
+	else:
+		_awaiting_attack_release = true
+		_result_restart.text = "J / A para continuar"
 
 
 func _animate_strike(

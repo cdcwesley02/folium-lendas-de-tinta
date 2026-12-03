@@ -17,12 +17,13 @@ func _init(
 	deck: Dictionary,
 	zero_cost: int,
 	point_limit: int,
-	min_points_ratio: float = -1.0
+	min_points_ratio: float = -1.0,
+	point_limit_bonus: int = 0
 ) -> void:
 	_collection = collection.duplicate()
 	_deck = deck.duplicate()
 	_zero_cost = zero_cost
-	_limit = point_limit
+	_limit = point_limit + point_limit_bonus
 	if min_points_ratio < 0.0:
 		var balance: BalanceScript = BalanceScript.new()
 		min_points_ratio = float(balance.get_value("deck.min_points_ratio"))

@@ -32,9 +32,12 @@ func _ready() -> void:
 	_profile = ProfileScript.shared()
 	_zero_cost = int(balance.get_value("cards.zero_cost"))
 	var point_limit: int = int(balance.get_value("player.card_points_start"))
+	var point_limit_bonus: int = _profile.card_point_upgrades * int(balance.get_value("player.card_points_per_level"))
 	var minimum_ratio: float = float(balance.get_value("deck.min_points_ratio"))
-	_builder = DeckBuilderScript.new(_profile.collection, _profile.deck, _zero_cost, point_limit) as DeckBuilder
-	_minimum_points = int(ceilf(float(point_limit) * minimum_ratio))
+	_builder = DeckBuilderScript.new(
+		_profile.collection, _profile.deck, _zero_cost, point_limit, minimum_ratio, point_limit_bonus
+	) as DeckBuilder
+	_minimum_points = int(ceilf(float(point_limit + point_limit_bonus) * minimum_ratio))
 	_create_rows(_zero_cost)
 	_save_button.pressed.connect(_save_and_return)
 	_back_button.pressed.connect(_return_to_menu)
