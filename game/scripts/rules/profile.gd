@@ -17,6 +17,8 @@ var hp_upgrades: int = 0
 var card_point_upgrades: int = 0
 var damage_upgrades: int = 0
 var pending_levels: int = 0
+var ink_wallet: int = 0
+var ink_puddle: Dictionary = {}
 
 
 static func shared() -> Profile:
@@ -46,6 +48,8 @@ func to_dict() -> Dictionary:
 		"card_point_upgrades": card_point_upgrades,
 		"damage_upgrades": damage_upgrades,
 		"pending_levels": pending_levels,
+		"ink_wallet": ink_wallet,
+		"ink_puddle": ink_puddle.duplicate(),
 	}
 
 
@@ -59,12 +63,15 @@ static func from_dict(data: Dictionary) -> Profile:
 	var card_point_upgrades_value: Variant = _read_integer(data.get("card_point_upgrades", 0))
 	var damage_upgrades_value: Variant = _read_integer(data.get("damage_upgrades", 0))
 	var pending_levels_value: Variant = _read_integer(data.get("pending_levels", 0))
+	var ink_wallet_value: Variant = _read_integer(data.get("ink_wallet", 0))
+	var puddle_value: Variant = _read_puddle(data.get("ink_puddle", {}))
 	if collection_counts == null or deck_counts == null or not combo_names is Array:
 		return null
 	if (
 		level_value == null or int(level_value) < 1 or xp_value == null
 		or hp_upgrades_value == null or card_point_upgrades_value == null
 		or damage_upgrades_value == null or pending_levels_value == null
+		or ink_wallet_value == null or puddle_value == null
 	):
 		return null
 
@@ -81,6 +88,8 @@ static func from_dict(data: Dictionary) -> Profile:
 	profile.card_point_upgrades = int(card_point_upgrades_value)
 	profile.damage_upgrades = int(damage_upgrades_value)
 	profile.pending_levels = int(pending_levels_value)
+	profile.ink_wallet = int(ink_wallet_value)
+	profile.ink_puddle = puddle_value
 	for combo_name: Variant in combo_names:
 		if not combo_name is String or not profile.discover(combo_name):
 			return null
@@ -193,3 +202,21 @@ static func _read_counts(value: Variant) -> Variant:
 			return null
 		counts[key] = copies
 	return counts
+
+
+static func _read_puddle(value: Variant) -> Variant:
+	if not value is Dictionary:
+		return null
+	if value.is_empty():
+		return {}
+	var room: Variant = _read_integer(value.get("room"))
+	var amount: Variant = _read_integer(value.get("amount"))
+	var x: Variant = value.get("x")
+	var y: Variant = value.get("y")
+	if room == null or int(room) < 1 or amount == null or int(amount) < 1:
+		return null
+	if (not x is int and not x is float) or (not y is int and not y is float):
+		return null
+	if not is_finite(float(x)) or not is_finite(float(y)):
+		return null
+	return {"room": int(room), "amount": int(amount), "x": float(x), "y": float(y)}

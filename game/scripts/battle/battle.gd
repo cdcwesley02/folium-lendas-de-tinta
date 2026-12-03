@@ -9,6 +9,7 @@ const FighterScript = preload("res://scripts/rules/battle_fighter.gd")
 const DeckScript = preload("res://scripts/rules/deck.gd")
 const ProfileScript = preload("res://scripts/rules/profile.gd")
 const LevelingScript = preload("res://scripts/rules/leveling.gd")
+const InkScript = preload("res://scripts/rules/ink.gd")
 const PlayerScript = preload("res://scripts/battle/player.gd")
 const EnemyScript = preload("res://scripts/battle/enemy.gd")
 const EnemyAIScript = preload("res://scripts/battle/enemy_ai.gd")
@@ -206,6 +207,8 @@ func _physics_process(delta: float) -> void:
 	_enemy_state.advance(delta, _player_state, in_reach, _damage_multiplier)
 	if _enemy_state.hp == 0.0 or _player_state.hp == 0.0:
 		var victory: bool = _enemy_state.hp == 0.0
+		if not victory and return_scene_path == EXPLORE_SCENE:
+			ExploreRunScript.register_defeat()
 		_result_title.text = "Vitória" if victory else "Derrota"
 		_result.show()
 		if victory and not _victory_xp_awarded:
@@ -283,6 +286,10 @@ func _award_victory_xp() -> void:
 	if ExploreRunScript.active and ExploreRunScript.boss_room:
 		xp_path = "xp.boss"
 	var amount: int = int(balance.get_value(xp_path))
+	var ink_rng: RandomNumberGenerator = RandomNumberGenerator.new()
+	ink_rng.randomize()
+	var ink_amount: int = InkScript.drop(ink_rng, balance, ExploreRunScript.active and ExploreRunScript.boss_room)
+	_profile.ink_wallet += ink_amount
 	var award: Dictionary = LevelingScript.award_xp(_profile, amount, balance)
 	var save_error: Error = _profile.save()
 	if save_error != OK:
@@ -297,6 +304,7 @@ func _award_victory_xp() -> void:
 		amount,
 		int(award["levels_gained"])
 	)
+	_hud.show_victory_ink(ink_amount)
 
 
 func _on_victory_xp_animation_finished() -> void:

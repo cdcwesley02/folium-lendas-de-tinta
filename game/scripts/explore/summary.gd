@@ -12,6 +12,7 @@ const MAIN_MENU_SCENE_PATH: String = "res://scenes/menu/main_menu.tscn"
 @onready var _rooms: Label = $Center/Content/Rooms
 @onready var _defeats: Label = $Center/Content/Defeats
 @onready var _final_hp: Label = $Center/Content/FinalHP
+@onready var _wallet: Label = $Center/Content/Wallet
 @onready var _replay: Button = $Center/Content/Replay
 @onready var _menu: Button = $Center/Content/Menu
 
@@ -37,6 +38,7 @@ func _ready() -> void:
 	var balance: BalanceScript = BalanceScript.new()
 	var max_hp: float = ProfileScript.shared().max_hp(balance)
 	_final_hp.text = final_hp_text(ExploreRunScript.player_hp, max_hp)
+	_wallet.text = "Tinta: %d" % ProfileScript.shared().ink_wallet
 	_replay.focus_neighbor_left = _replay.get_path_to(_menu)
 	_replay.focus_neighbor_right = _replay.get_path_to(_menu)
 	_replay.focus_neighbor_top = _replay.get_path_to(_menu)

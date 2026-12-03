@@ -39,6 +39,7 @@ const DISCOVERY_NOTICE_SECONDS: float = 1.5
 @onready var _victory_xp_amount: Label = $VictoryXP/Amount
 @onready var _victory_xp_progress: ProgressBar = $VictoryXP/Progress
 @onready var _victory_xp_status: Label = $VictoryXP/Status
+var _victory_ink: Label
 
 var _enemy_combo_airborne: Control
 var _enemy_combo_cards: Array[ColorRect] = []
@@ -46,6 +47,10 @@ var _enemy_combo_title: Label
 
 
 func _ready() -> void:
+	_victory_ink = Label.new()
+	_victory_ink.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_victory_ink.add_theme_font_size_override("font_size", 24)
+	_victory_xp.add_child(_victory_ink)
 	_enemy_combo_airborne = _combo_airborne.duplicate() as Control
 	_enemy_combo_airborne.name = "EnemyComboAirborne"
 	_combo_airborne.get_parent().add_child(_enemy_combo_airborne)
@@ -56,6 +61,10 @@ func _ready() -> void:
 		_enemy_combo_airborne.get_node("Third"),
 	]
 	_enemy_combo_title = _enemy_combo_airborne.get_node("Title")
+
+
+func show_victory_ink(amount: int) -> void:
+	_victory_ink.text = "+%d Tinta" % amount
 
 
 func set_max_hp(player_hp: float, enemy_hp: float) -> void:

@@ -5,6 +5,8 @@ const DoorCardScript = preload("res://scripts/rules/door_card.gd")
 const DoorScript = preload("res://scripts/rules/door.gd")
 const ExploreRunScript = preload("res://scripts/explore/explore_run.gd")
 const EnemyWanderScript = preload("res://scripts/explore/enemy_wander.gd")
+const ProfileScript = preload("res://scripts/rules/profile.gd")
+const InkScript = preload("res://scripts/rules/ink.gd")
 const DoorPanelScene: PackedScene = preload("res://scenes/explore/door_panel.tscn")
 const BATTLE_SCENE: PackedScene = preload("res://scenes/battle/battle.tscn")
 const BATTLE_SCENE_PATH: String = "res://scenes/battle/battle.tscn"
@@ -27,6 +29,7 @@ var _world_objects: Array[Control] = []
 var _door_marker: ColorRect
 var _chest_marker: ColorRect
 var _rest_marker: ColorRect
+var _puddle_marker: Polygon2D
 var _door_panel: DoorPanel
 var _move_speed: float
 var _enemy_sight: float
@@ -79,6 +82,7 @@ func _physics_process(delta: float) -> void:
 		_grace_remaining = maxf(_grace_remaining - delta, 0.0)
 	if _move_enemies(delta, grace_active):
 		return
+	_recover_puddle()
 	if Input.is_action_just_pressed("attack"):
 		_interact()
 	_update_hud()
@@ -95,6 +99,9 @@ func _create_floor() -> void:
 
 
 func _build_room() -> void:
+	if is_instance_valid(_puddle_marker):
+		_puddle_marker.queue_free()
+	_puddle_marker = null
 	for item: Control in _world_objects:
 		if is_instance_valid(item):
 			_world.remove_child(item)
@@ -157,6 +164,22 @@ func _build_room() -> void:
 			_floor_rect.get_center().y - _rest_marker.size.y * 0.5
 		)
 		_add_world_object(_rest_marker)
+	var puddle: Dictionary = ProfileScript.shared().ink_puddle
+	if not puddle.is_empty() and int(puddle.get("room", -1)) == ExploreRunScript.room_number:
+		var marker: Polygon2D = Polygon2D.new()
+		var points: PackedVector2Array = []
+		for i: int in range(24):
+			var angle: float = TAU * float(i) / 24.0
+			points.append(Vector2(cos(angle), sin(angle)) * 20.0)
+		marker.polygon = points
+		marker.color = Color(0.04, 0.035, 0.08, 1.0)
+		marker.position = Vector2(float(puddle["x"]), float(puddle["y"]))
+		_puddle_marker = marker
+		var label: Label = Label.new()
+		label.text = str(puddle["amount"])
+		label.position = Vector2(-12, -12)
+		marker.add_child(label)
+		_world.add_child(marker)
 
 
 func _make_marker(text: String, marker_size: Vector2, marker_color: Color) -> ColorRect:
@@ -204,10 +227,31 @@ func _move_enemies(delta: float, grace_active: bool) -> bool:
 		)
 		marker.position = step.position
 		if step.contact:
-			ExploreRunScript.begin_battle(enemy_id)
+			ExploreRunScript.begin_battle(enemy_id, _player.get_global_rect().get_center())
 			_open_battle()
 			return true
 	return false
+
+
+func _recover_puddle() -> void:
+	var puddle: Dictionary = ProfileScript.shared().ink_puddle
+	if puddle.is_empty() or int(puddle.get("room", -1)) != ExploreRunScript.room_number:
+		return
+	var puddle_center: Vector2 = Vector2(float(puddle["x"]), float(puddle["y"]))
+	var player_bounds: Rect2 = Rect2(_player.position, _player.size)
+	var nearest_point: Vector2 = Vector2(
+		clampf(puddle_center.x, player_bounds.position.x, player_bounds.end.x),
+		clampf(puddle_center.y, player_bounds.position.y, player_bounds.end.y)
+	)
+	if nearest_point.distance_to(puddle_center) > 20.0:
+		return
+	var amount: int = InkScript.recover(ProfileScript.shared())
+	ProfileScript.shared().save()
+	ExploreRunScript.notice = "Poça recuperada: +%d Tinta." % amount
+	if is_instance_valid(_puddle_marker):
+		_puddle_marker.queue_free()
+	_puddle_marker = null
+	_update_hud()
 
 
 func _interact() -> void:

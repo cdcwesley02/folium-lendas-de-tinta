@@ -42,6 +42,8 @@ func test_save_and_load_keep_the_profile_data() -> void:
 	profile.card_point_upgrades = 2
 	profile.damage_upgrades = 3
 	profile.pending_levels = 1
+	profile.ink_wallet = 19
+	profile.ink_puddle = {"room": 2, "x": 120.5, "y": 80.0, "amount": 4}
 	_runner.assert_eq(profile.save(TEST_PATH), OK, "Sobrescreve com os dados novos")
 	var loaded: ProfileScript = ProfileScript.load(TEST_PATH, _balance)
 	_runner.assert_eq(loaded.to_dict(), profile.to_dict(), "Carrega coleção, deck e descobertas")

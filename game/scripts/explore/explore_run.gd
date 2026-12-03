@@ -6,6 +6,7 @@ const DoorCardScript = preload("res://scripts/rules/door_card.gd")
 const DoorHandScript = preload("res://scripts/rules/door_hand.gd")
 const DoorScript = preload("res://scripts/rules/door.gd")
 const ProfileScript = preload("res://scripts/rules/profile.gd")
+const InkScript = preload("res://scripts/rules/ink.gd")
 
 static var active: bool = false
 static var room_number: int = 1
@@ -20,6 +21,8 @@ static var enemy_total: int = 0
 static var enemies_remaining: int = 0
 static var defeated_enemy_ids: Array[int] = []
 static var current_enemy_id: int = -1
+static var battle_position: Vector2 = Vector2.ZERO
+static var defeat_recorded: bool = false
 static var reward_complete: bool = false
 static var chest_opened: bool = false
 static var rest_used: bool = false
@@ -39,6 +42,7 @@ static var _emergency_granted_this_room: bool = false
 static func start(balance: BalanceScript, reset_defeats: bool = true) -> void:
 	_balance = balance
 	active = true
+	defeat_recorded = false
 	room_number = 1
 	room_type = DoorCardScript.RoomType.BATTLE
 	boss_room = false
@@ -136,8 +140,9 @@ static func complete_rest() -> bool:
 	return true
 
 
-static func begin_battle(enemy_id: int) -> void:
+static func begin_battle(enemy_id: int, position: Vector2 = Vector2.ZERO) -> void:
 	current_enemy_id = enemy_id
+	battle_position = position
 
 
 static func finish_battle(victory: bool, remaining_player_hp: float = -1.0) -> void:
@@ -169,6 +174,16 @@ static func finish_battle(victory: bool, remaining_player_hp: float = -1.0) -> v
 	elif enemies_remaining > 0:
 		notice = "Inimigo derrotado."
 	ensure_not_stuck()
+
+
+static func register_defeat() -> void:
+	if not active or defeat_recorded:
+		return
+	defeat_recorded = true
+	InkScript.apply_loss(ProfileScript.shared(), _balance, room_number, battle_position)
+	var save_error: Error = ProfileScript.shared().save()
+	if save_error != OK:
+		push_warning("Não foi possível gravar a poça de Tinta: %s." % error_string(save_error))
 
 
 static func ensure_not_stuck() -> bool:
