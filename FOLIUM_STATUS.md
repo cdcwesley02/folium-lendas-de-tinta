@@ -1,6 +1,6 @@
 # Folium: Lendas de Tinta — status
 
-**Data:** 2026-12-02 · **Branch:** `main` · **Commit consultado:** `3a671ec` (igual a `origin/main`); este documento descreve o estado após o T-012, commitado logo em seguida.
+**Data:** 2026-12-02 · **Branch:** `main` · **Commit consultado:** `3a671ec` (igual a `origin/main`); este documento descreve o estado após o T-013, commitado logo em seguida.
 **Legenda:** *publicado* = no GitHub · *local* = só nesta máquina (este arquivo, até o commit) · *planejado* = só em cartão, sem código.
 
 ## 1. Visão do jogo
@@ -14,14 +14,15 @@ Jogo de cartas em tempo real para PC (Godot 4, GDScript), no estilo de Kingdom H
 - **Guardar até 3 cartas** (K) e **jogar o combo** (L): faixas por soma (Folium, Atramentum, Tempestas, Finis, Vacuum), bônus para três iguais. O inimigo também joga combos.
 - **Perfil salvo** em arquivo: coleção de cartas, deck atual e combos descobertos.
 - **Batalha usa o deck do perfil** e, na primeira vez que o jogador joga uma faixa de combo, mostra "Combo descoberto!" e grava (mesmo que o combo seja quebrado depois).
-- **Último cartão concluído:** [T-012](tarefas/T-012.md). Cartões T-001 a T-012 estão `concluido`.
-- **Abrir:** abrir `game/project.godot` no Godot 4.x e apertar F5. Teclado: WASD move, J ataca/recarrega, U/O giram, K guarda, L combo. Controle: A, LB/RB, B, X.
-- **Testes:** comando em [docs/arquitetura.md](docs/arquitetura.md). **Não rodados agora:** o resultado vem do registro do cartão T-012 (55 testes passando, conferido pelo Revisor).
+- **Menu inicial** (Batalhar, Montar deck, Caderno de combos), navegável por teclado e controle; ao fim da batalha volta ao menu. "Montar deck" e "Caderno" ainda são telas vazias.
+- **Último cartão concluído:** [T-013](tarefas/T-013.md). Cartões T-001 a T-013 estão `concluido`.
+- **Abrir:** abrir `game/project.godot` no Godot 4.x e apertar F5 (abre o menu inicial). Teclado: WASD move, J ataca/recarrega, U/O giram, K guarda, L combo. Controle: A, LB/RB, B, X.
+- **Testes:** comando em [docs/arquitetura.md](docs/arquitetura.md). **Não rodados agora:** o resultado vem do registro do cartão T-013 (55 testes passando, conferido pelo Revisor).
 
 ## 3. Em andamento e próximo passo
 - **Etapa atual:** 1 (batalha mínima). O `estado.md` do Planejador diz "aguardando playtest"; o dono do projeto ainda não pôde validar o resultado final da etapa.
-- **Cartão em execução:** [T-013](tarefas/T-013.md) (menu inicial e fluxo de cenas).
-- **Próximos cartões (planejados, ainda não enviados):** [T-014](tarefas/T-014.md) regras do montador de deck; [T-015](tarefas/T-015.md) tela de montar deck. [T-016](tarefas/T-016.md) (caderno de combos) espera a decisão sobre as faixas.
+- **Cartão em execução:** [T-014](tarefas/T-014.md) (regras do montador de deck).
+- **Próximos cartões (planejados, ainda não enviados):** [T-015](tarefas/T-015.md) tela de montar deck. [T-016](tarefas/T-016.md) (caderno de combos) espera a decisão sobre as faixas.
 - **Decisão pendente:** o que significa uma faixa de combo "desbloqueada". Provisório nos cartões: todas jogáveis desde o início; descobrir só avisa e registra. Afeta T-012 e T-016.
 - **Valores de teste a confirmar jogando:** duração da carta no ar (0,4 s), chance de combo do inimigo (25%), alcance do golpe (110 px), velocidades, tempos de recarga. Ficam em [game/data/balance.json](game/data/balance.json).
 - **Bloqueios:** nenhum.

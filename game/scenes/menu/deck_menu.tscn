@@ -1,0 +1,32 @@
+[gd_scene load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/ui/menu_back.gd" id="1_back"]
+
+[node name="DeckMenu" type="Control"]
+anchor_right = 1.0
+anchor_bottom = 1.0
+script = ExtResource("1_back")
+
+[node name="Background" type="ColorRect" parent="."]
+anchor_right = 1.0
+anchor_bottom = 1.0
+mouse_filter = 2
+color = Color(0.071, 0.102, 0.141, 1)
+
+[node name="Center" type="CenterContainer" parent="."]
+anchor_right = 1.0
+anchor_bottom = 1.0
+
+[node name="Content" type="VBoxContainer" parent="Center"]
+theme_override_constants/separation = 14
+
+[node name="Title" type="Label" parent="Center/Content"]
+theme_override_colors/font_color = Color(0.686, 0.9, 0.961, 1)
+theme_override_font_sizes/font_size = 40
+text = "Montar deck"
+horizontal_alignment = 1
+
+[node name="Back" type="Button" parent="Center/Content"]
+custom_minimum_size = Vector2(300, 54)
+theme_override_font_sizes/font_size = 22
+text = "Voltar"

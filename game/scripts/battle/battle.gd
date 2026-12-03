@@ -12,6 +12,7 @@ const EnemyScript = preload("res://scripts/battle/enemy.gd")
 const EnemyAIScript = preload("res://scripts/battle/enemy_ai.gd")
 const HUDScript = preload("res://scripts/ui/hud.gd")
 const HUDScene: PackedScene = preload("res://scenes/battle/hud.tscn")
+const MAIN_MENU_SCENE: String = "res://scenes/menu/main_menu.tscn"
 const STUN_TINT: Color = Color(0.85, 0.5, 1.0)
 const STRIKE_DISTANCE: float = 50.0
 const STRIKE_SECONDS: float = 0.25
@@ -107,7 +108,7 @@ func _ready() -> void:
 func _physics_process(delta: float) -> void:
 	if _result.visible:
 		if Input.is_action_just_pressed("attack"):
-			get_tree().reload_current_scene()
+			get_tree().change_scene_to_file(MAIN_MENU_SCENE)
 		return
 
 	var in_reach: bool = _player.position.distance_to(_enemy.position) <= attack_reach
