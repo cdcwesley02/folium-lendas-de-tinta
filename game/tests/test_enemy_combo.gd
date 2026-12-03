@@ -74,6 +74,73 @@ func test_enemy_step_returns_no_cards_until_pause_ends() -> void:
 	enemy.free()
 
 
+func test_scheduled_combo_uses_singles_before_ten_seconds_then_three_cards() -> void:
+	var cards: Array[CardScript] = _make_cards([1, 2, 3, 4, 5, 6])
+	var deck: DeckScript = DeckScript.new(cards, 2, 5)
+	var ai: EnemyAIScript = EnemyAIScript.new(_seeded_rng(), 0.0, 0.0, 1.5, 0.0, 10.0)
+	var stun: StunScript = StunScript.new()
+
+	_runner.assert_true(ai.ready_to_play(9.9, deck, true, stun), "Antes de 10 segundos o inimigo está pronto")
+	_runner.assert_eq(ai.take_play(deck), [cards[0]], "Antes do intervalo joga uma carta")
+	_runner.assert_true(ai.ready_to_play(0.1, deck, true, stun), "Ao completar 10 segundos joga no primeiro momento pronto")
+	_runner.assert_eq(ai.take_play(deck), cards.slice(1, 4), "Combo programado consome as três cartas do topo")
+
+
+func test_scheduled_combo_waits_for_ready_state_after_interval() -> void:
+	var cards: Array[CardScript] = _make_cards([1, 2, 3, 4, 5, 6])
+	var deck: DeckScript = DeckScript.new(cards, 2, 5)
+	var ai: EnemyAIScript = EnemyAIScript.new(_seeded_rng(), 0.0, 0.0, 1.5, 0.0, 10.0)
+	var stun: StunScript = StunScript.new()
+	_runner.assert_true(not ai.ready_to_play(10.0, deck, false, stun), "Combo vencido espera o inimigo poder jogar")
+	_runner.assert_true(ai.ready_to_play(0.0, deck, true, stun), "Combo sai quando a ação fica pronta")
+	_runner.assert_eq(ai.take_play(deck), cards.slice(0, 3), "Primeira jogada pronta usa o combo")
+
+
+func test_scheduled_combo_timer_freezes_during_stun_and_reload() -> void:
+	var cards: Array[CardScript] = _make_cards([1, 2, 3, 4, 5, 6])
+	var deck: DeckScript = DeckScript.new(cards, 2, 5)
+	var ai: EnemyAIScript = EnemyAIScript.new(_seeded_rng(), 0.0, 0.0, 2.0, 0.0, 10.0)
+	var stun: StunScript = StunScript.new()
+	for index: int in range(6):
+		deck.use_top()
+	ai.ready_to_play(5.0, deck, true, stun)
+	_runner.assert_eq(ai._timing._combo_elapsed, 0.0, "Recarga não conta para o combo programado")
+	stun.apply(1.0)
+	_runner.assert_true(not ai.ready_to_play(5.0, deck, true, stun), "Atordoamento impede a jogada")
+	_runner.assert_eq(ai._timing._combo_elapsed, 0.0, "Atordoamento não conta para o combo programado")
+	stun.tick(1.0)
+	var ready: bool = ai.ready_to_play(9.9, deck, true, stun)
+	_runner.assert_true(ready, "Depois de 9,9 segundos ativos está pronto para jogada simples")
+	_runner.assert_eq(ai.take_play(deck).size(), 1, "Tempo parado não adianta o combo")
+	_runner.assert_true(ai.ready_to_play(0.1, deck, true, stun), "10 segundos ativos completam o intervalo")
+	_runner.assert_eq(ai.take_play(deck).size(), 3, "Após 10 segundos ativos o combo usa três cartas")
+
+
+func test_scheduled_combo_stays_pending_until_three_cards_are_available() -> void:
+	var cards: Array[CardScript] = _make_cards([1, 2, 3, 4, 5, 6])
+	var deck: DeckScript = DeckScript.new(cards, 2, 5)
+	for index: int in range(4):
+		deck.use_top()
+	_runner.assert_eq(deck.size(), 2, "Setup deixa duas cartas antes do combo programado")
+	var ai: EnemyAIScript = EnemyAIScript.new(_seeded_rng(), 0.0, 0.0, 2.0, 0.0, 10.0)
+	var stun: StunScript = StunScript.new()
+
+	_runner.assert_true(ai.ready_to_play(10.0, deck, true, stun), "Intervalo vencido libera a jogada")
+	_runner.assert_eq(ai.take_play(deck).size(), 1, "Duas cartas disponíveis produzem jogada simples")
+	_runner.assert_true(ai._timing._combo_due, "Combo segue pendente após a jogada simples")
+	_runner.assert_eq(ai._timing._combo_elapsed, 10.0, "Temporizador não reinicia antes do combo")
+	_runner.assert_true(ai.ready_to_play(0.0, deck, true, stun), "A última carta também pode ser jogada")
+	_runner.assert_eq(ai.take_play(deck).size(), 1, "Uma carta disponível produz jogada simples")
+	_runner.assert_true(ai._timing._combo_due, "Combo continua pendente ao esvaziar o deck")
+
+	_runner.assert_true(not ai.ready_to_play(0.5, deck, true, stun), "Inimigo começa recarga sem cartas")
+	_runner.assert_true(not ai.ready_to_play(1.5, deck, true, stun), "Inimigo conclui a recarga sem jogar no mesmo passo")
+	_runner.assert_true(ai.ready_to_play(0.0, deck, true, stun), "Combo fica disponível após a recarga")
+	_runner.assert_eq(ai.take_play(deck).size(), 3, "Combo pendente usa três cartas após a recarga")
+	_runner.assert_true(not ai._timing._combo_due, "Lançar o combo consome o agendamento")
+	_runner.assert_eq(ai._timing._combo_elapsed, 0.0, "Intervalo reinicia ao lançar o combo")
+
+
 func _seeded_rng() -> RandomNumberGenerator:
 	var rng: RandomNumberGenerator = RandomNumberGenerator.new()
 	rng.seed = 42

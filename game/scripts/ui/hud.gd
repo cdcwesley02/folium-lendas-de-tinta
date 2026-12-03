@@ -23,6 +23,7 @@ const DISCOVERY_NOTICE_SECONDS: float = 1.5
 @onready var _player_bar: ProgressBar = $PlayerHealth/Bar
 @onready var _player_hp: Label = $PlayerHealth/HP
 @onready var _enemy_health: Control = $EnemyHealth
+@onready var _enemy_name: Label = $EnemyHealth/Name
 @onready var _enemy_bar: ProgressBar = $EnemyHealth/Bar
 @onready var _enemy_hp: Label = $EnemyHealth/HP
 @onready var _enemy_slot: ColorRect = $EnemyDeck
@@ -60,6 +61,10 @@ func _ready() -> void:
 func set_max_hp(player_hp: float, enemy_hp: float) -> void:
 	_player_bar.max_value = player_hp
 	_enemy_bar.max_value = enemy_hp
+
+
+func set_enemy_name(enemy_name: String) -> void:
+	_enemy_name.text = enemy_name
 
 
 func show_victory_xp(

@@ -44,6 +44,7 @@ static func resolve_enemy_config(balance: BalanceScript, overrides: Dictionary =
 		deck_min = int(overrides["deck_size"])
 		deck_max = deck_min
 	return {
+		"name": str(overrides.get("name", "Inimigo")),
 		"hp": float(overrides.get("hp", balance.get_value("enemy.common.hp"))),
 		"damage": float(overrides.get("damage", balance.get_value("enemy.common.damage"))),
 		"deck_min": deck_min,
@@ -51,6 +52,7 @@ static func resolve_enemy_config(balance: BalanceScript, overrides: Dictionary =
 		"number_min": int(overrides.get("number_min", balance.get_value("enemy.common.number_min"))),
 		"number_max": int(overrides.get("number_max", balance.get_value("enemy.common.number_max"))),
 		"combo_chance": float(overrides.get("combo_chance", balance.get_value("enemy.common.combo_chance"))),
+		"combo_every_seconds": float(overrides.get("combo_every_seconds", 0.0)),
 	}
 
 
@@ -103,14 +105,16 @@ var _awaiting_attack_release: bool = false
 
 
 func configure_enemy(
-	hp: float, deck_size: int, number_min: int, number_max: int, combo_chance: float, damage: float
+	hp: float, deck_size: int, number_min: int, number_max: int,
+	combo_every_seconds: float, damage: float, enemy_name: String = "Curupira"
 ) -> void:
 	_enemy_config = {
+		"name": enemy_name,
 		"hp": hp,
 		"deck_size": deck_size,
 		"number_min": number_min,
 		"number_max": number_max,
-		"combo_chance": combo_chance,
+		"combo_every_seconds": combo_every_seconds,
 		"damage": damage,
 	}
 
@@ -164,7 +168,8 @@ func _ready() -> void:
 		float(balance.get_value("enemy.common.pause_min")),
 		float(balance.get_value("enemy.common.pause_max")),
 		hold_seconds,
-		float(enemy_setup["combo_chance"])
+		float(enemy_setup["combo_chance"]),
+		float(enemy_setup["combo_every_seconds"])
 	)
 	$HUD/PlayerHP.queue_free()
 	$HUD/EnemyHP.queue_free()
@@ -174,6 +179,7 @@ func _ready() -> void:
 	_hud_layer.move_child(_hud, 0)
 	_hud.victory_xp_animation_finished.connect(_on_victory_xp_animation_finished)
 	_hud.set_max_hp(player_max_hp, enemy_hp)
+	_hud.set_enemy_name(str(enemy_setup["name"]))
 	_update_view()
 
 

@@ -203,16 +203,20 @@ func test_every_room_completion_has_a_door_or_final_summary() -> void:
 func test_boss_configuration_creates_expected_enemy_and_deck() -> void:
 	var balance: BalanceScript = BalanceScript.new()
 	var config: Dictionary = BattleScript.resolve_enemy_config(balance, {
+		"name": "Curupira",
 		"hp": balance.get_value("enemy.curupira.hp"),
+		"damage": balance.get_value("enemy.curupira.damage"),
 		"deck_size": balance.get_value("enemy.curupira.deck_size"),
 		"number_min": balance.get_value("enemy.curupira.number_min"),
 		"number_max": balance.get_value("enemy.curupira.number_max"),
-		"combo_chance": balance.get_value("boss.combo_chance"),
+		"combo_every_seconds": balance.get_value("enemy.curupira.combo_every_seconds"),
 	})
-	_runner.assert_eq(config["hp"], 300.0, "Vida do guardiao vem do balance")
+	_runner.assert_eq(config["name"], "Curupira", "Nome do chefe vem da configuração")
+	_runner.assert_eq(config["hp"], 300.0, "Vida do Curupira vem do balance")
+	_runner.assert_eq(config["damage"], 3.0, "Dano do Curupira vem do balance")
 	_runner.assert_eq(config["deck_min"], 12, "Tamanho minimo do deck do chefe")
 	_runner.assert_eq(config["deck_max"], 12, "Tamanho maximo do deck do chefe")
-	_runner.assert_eq(config["combo_chance"], 0.6, "Chance de combo do chefe")
+	_runner.assert_eq(config["combo_every_seconds"], 10.0, "Intervalo de combo vem do balance")
 	var rng: RandomNumberGenerator = RandomNumberGenerator.new()
 	rng.seed = 4521
 	var deck: Array[CardScript] = BattleScript.generate_enemy_deck(rng, config)
@@ -221,8 +225,8 @@ func test_boss_configuration_creates_expected_enemy_and_deck() -> void:
 		_runner.assert_true(card.number >= 3 and card.number <= 9, "Carta do chefe esta entre 3 e 9")
 	var fighter: FighterScript = FighterScript.new(float(config["hp"]))
 	_runner.assert_eq(fighter.hp, 300.0, "Inimigo do chefe e criado com vida configurada")
-	var ai: EnemyAIScript = EnemyAIScript.new(rng, 1.0, 2.0, 1.5, float(config["combo_chance"]))
-	_runner.assert_eq(ai._combo_chance, 0.6, "IA recebe chance de combo do chefe")
+	var ai: EnemyAIScript = EnemyAIScript.new(rng, 1.0, 2.0, 1.5, 0.0, float(config["combo_every_seconds"]))
+	_runner.assert_eq(ai._combo_every_seconds, 10.0, "IA recebe combo programado do Curupira")
 
 
 func test_boss_victory_summary_uses_chapter_completion_title() -> void:

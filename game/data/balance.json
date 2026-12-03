@@ -63,10 +63,6 @@
     "grace_seconds": 1.5,
     "boss_chase_speed": 70
   },
-  "boss": {
-    "combo_chance": 0.6,
-    "damage": 3
-  },
   "combos": {
     "folium": [1, 9],
     "atramentum": [10, 20],
@@ -89,6 +85,7 @@
     },
     "curupira": {
       "hp": 300,
+      "damage": 3,
       "deck_size": 12,
       "number_min": 3,
       "number_max": 9,

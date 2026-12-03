@@ -125,7 +125,7 @@ func _build_room() -> void:
 		for enemy_id: int in range(ExploreRunScript.enemy_total):
 			if ExploreRunScript.defeated_enemy_ids.has(enemy_id):
 				continue
-			var enemy_marker_text: String = "GUARDIÃO" if ExploreRunScript.boss_room else "E%d" % (enemy_id + 1)
+			var enemy_marker_text: String = "CURUPIRA" if ExploreRunScript.boss_room else "E%d" % (enemy_id + 1)
 			var marker: ColorRect = _make_marker(enemy_marker_text, ENEMY_SIZE, Color(0.91, 0.31, 0.28, 1.0))
 			var fraction: float = float(enemy_id + 1) / float(ExploreRunScript.enemy_total + 1)
 			marker.position = Vector2(
@@ -247,8 +247,9 @@ func _open_battle() -> void:
 			int(_balance.get_value("enemy.curupira.deck_size")),
 			int(_balance.get_value("enemy.curupira.number_min")),
 			int(_balance.get_value("enemy.curupira.number_max")),
-			float(_balance.get_value("boss.combo_chance")),
-			float(_balance.get_value("boss.damage"))
+			float(_balance.get_value("enemy.curupira.combo_every_seconds")),
+			float(_balance.get_value("enemy.curupira.damage")),
+			"Curupira"
 		)
 	var tree: SceneTree = get_tree()
 	var old_scene: Node = tree.current_scene

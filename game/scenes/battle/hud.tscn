@@ -128,19 +128,27 @@ show_percentage = false
 
 [node name="EnemyHealth" type="Control" parent="."]
 offset_right = 124.0
-offset_bottom = 30.0
+offset_bottom = 52.0
 mouse_filter = 2
+
+[node name="Name" type="Label" parent="EnemyHealth"]
+anchor_right = 1.0
+offset_bottom = 20.0
+theme_override_colors/font_color = Color(1, 0.87, 0.4, 1)
+theme_override_font_sizes/font_size = 16
+horizontal_alignment = 1
 
 [node name="HP" type="Label" parent="EnemyHealth"]
 anchor_right = 1.0
-offset_bottom = 22.0
+offset_top = 20.0
+offset_bottom = 42.0
 theme_override_colors/font_color = Color(1, 0.805, 0.691, 1)
 horizontal_alignment = 1
 
 [node name="Bar" type="ProgressBar" parent="EnemyHealth"]
 anchor_right = 1.0
-offset_top = 24.0
-offset_bottom = 30.0
+offset_top = 44.0
+offset_bottom = 52.0
 mouse_filter = 2
 theme_override_styles/background = SubResource("StyleBox_track")
 theme_override_styles/fill = SubResource("StyleBox_enemy")
