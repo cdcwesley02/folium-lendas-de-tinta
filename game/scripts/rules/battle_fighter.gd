@@ -2,6 +2,7 @@ class_name BattleFighter
 extends RefCounted
 
 signal struck(cards: Array[CardScript], hit: bool, damage_type: int)
+signal card_broken(cards: Array[CardScript], progress: float)
 
 const CardScript = preload("res://scripts/rules/card.gd")
 const ClashScript = preload("res://scripts/rules/clash.gd")
@@ -62,9 +63,11 @@ func _launch(cards: Array[CardScript], opponent: BattleFighter, seconds: float, 
 
 	match ClashScript.resolve(opponent.airborne_cards, airborne_cards):
 		ClashScript.INCOMING_WINS:
+			opponent.card_broken.emit(opponent.airborne_cards.duplicate(), opponent.airborne_progress())
 			opponent._cancel_card()
 			opponent.stun.apply(stun_seconds)
 		ClashScript.ACTIVE_WINS:
+			card_broken.emit(airborne_cards.duplicate(), airborne_progress())
 			_cancel_card()
 			stun.apply(stun_seconds)
 		ClashScript.NEGATE:

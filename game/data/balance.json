@@ -33,6 +33,12 @@
     "triple_bonus": 1.5,
     "vacuum": 18
   },
+  "pen": {
+    "color": "#8795a6",
+    "ink_color": "#553d75",
+    "splash_count": 4,
+    "splash_seconds": 0.35
+  },
   "timing": {
     "card_seconds": 0.4,
     "card_linger_seconds": 0.6,

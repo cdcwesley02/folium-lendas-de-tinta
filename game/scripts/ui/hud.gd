@@ -163,6 +163,29 @@ func show_airborne(
 	)
 
 
+func smear_broken_card(card: CardScript, progress: float) -> void:
+	var card_size: Vector2 = _top_slot.size
+	var origin: Vector2 = _slot_center(_top_slot)
+	var destination: Vector2 = size * Vector2(0.445, 0.4)
+	var stain: ColorRect = _player_airborne.duplicate() as ColorRect
+	stain.name = "BrokenCardStain"
+	stain.size = card_size
+	stain.position = origin.lerp(destination, clampf(progress, 0.0, 1.0)) - card_size * 0.5
+	stain.visible = true
+	stain.color = Color("#211c2b")
+	stain.pivot_offset = stain.size * 0.5
+	var number: Label = stain.get_node_or_null("Number") as Label
+	if number != null:
+		number.text = _card_text(card)
+		number.modulate = Color("#8c8495")
+	add_child(stain)
+	var tween: Tween = create_tween()
+	tween.set_parallel(true)
+	tween.tween_property(stain, "scale", Vector2(1.4, 0.25), 0.2)
+	tween.tween_property(stain, "modulate:a", 0.0, 0.2)
+	tween.chain().tween_callback(stain.queue_free)
+
+
 func _show_combo(
 	cards: Array[CardScript], combo: ComboScript.Result, progress: float, from_enemy: bool,
 	combo_group: Control, combo_cards: Array[ColorRect], combo_title: Label

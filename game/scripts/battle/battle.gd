@@ -12,6 +12,7 @@ const LevelingScript = preload("res://scripts/rules/leveling.gd")
 const InkScript = preload("res://scripts/rules/ink.gd")
 const PlayerScript = preload("res://scripts/battle/player.gd")
 const EnemyScript = preload("res://scripts/battle/enemy.gd")
+const PenVisualScript = preload("res://scripts/battle/pen_visual.gd")
 const EnemyAIScript = preload("res://scripts/battle/enemy_ai.gd")
 const HUDScript = preload("res://scripts/ui/hud.gd")
 const HUDScene: PackedScene = preload("res://scenes/battle/hud.tscn")
@@ -103,6 +104,7 @@ var _enemy_max_hp: float
 var _victory_xp_awarded: bool = false
 var _victory_animation_active: bool = false
 var _awaiting_attack_release: bool = false
+var _pen_visual: PenVisualScript
 
 
 func configure_enemy(
@@ -178,6 +180,11 @@ func _ready() -> void:
 	_hud = HUDScene.instantiate() as HUDScript
 	_hud_layer.add_child(_hud)
 	_hud_layer.move_child(_hud, 0)
+	_player_state.card_broken.connect(_on_player_card_broken)
+	_pen_visual = PenVisualScript.new()
+	_pen_visual.configure(balance, STRIKE_SECONDS)
+	_pen_visual.z_index = 2
+	add_child(_pen_visual)
 	_hud.victory_xp_animation_finished.connect(_on_victory_xp_animation_finished)
 	_hud.set_max_hp(player_max_hp, enemy_hp)
 	_hud.set_enemy_name(str(enemy_setup["name"]))
@@ -229,6 +236,10 @@ func _physics_process(delta: float) -> void:
 	if _player_state.is_stunned():
 		_player.cancel_reload()
 	_update_view()
+
+
+func _process(_delta: float) -> void:
+	_sync_pen_pose()
 
 
 func _play_cards(attacker: FighterScript, target: FighterScript, cards: Array[CardScript]) -> void:
@@ -356,6 +367,8 @@ func _animate_strike(
 	var direction: Vector2 = attacker.position.direction_to(target.position)
 	if direction == Vector2.ZERO:
 		direction = Vector2.RIGHT if attacker == _player else Vector2.LEFT
+	if attacker == _player and _cards.size() == 1 and is_instance_valid(_pen_visual):
+		_pen_visual.strike(direction)
 
 	var previous_strike: Tween = _strike_tweens.get(attacker_body)
 	if previous_strike != null:
@@ -376,7 +389,13 @@ func _animate_strike(
 		flash.tween_callback(target_body.set.bind("color", target_color))
 
 
+func _on_player_card_broken(cards: Array[CardScript], progress: float) -> void:
+	if is_instance_valid(_hud) and cards.size() == 1:
+		_hud.smear_broken_card(cards[0], progress)
+
+
 func _update_view() -> void:
+	_sync_pen_pose()
 	var reload_progress: float = 0.0 if _result.visible else _player.reload_progress()
 	_hud.show_deck(_player.deck, reload_progress)
 	_hud.show_slots(_player.card_slots)
@@ -394,6 +413,15 @@ func _update_view() -> void:
 		_enemy_card.text = "Recarga"
 	_position_card_label(_player_card, _player.position, _player_card_offset)
 	_position_card_label(_enemy_card, _enemy.position, _enemy_card_offset)
+
+
+func _sync_pen_pose() -> void:
+	if not is_instance_valid(_pen_visual):
+		return
+	_pen_visual.set_pose(
+		_player.position + _player_shape.offset + Vector2(3.0, -4.0),
+		_enemy.position - _player.position
+	)
 
 
 func _position_card_label(label: Label, actor_position: Vector2, offset: Vector2) -> void:
