@@ -12,14 +12,18 @@ Lista do que o Wesley precisa jogar e validar. Marque `[x]` quando estiver ok; s
 - [ ] Vitória e derrota aparecem e J (ou A) volta ao menu.
 - Notas:
 
-## Etapa 2 — Combos, deck e menus (ainda não testada)
-**Combos**
-- [ ] K guarda a carta do topo (até 3); item não guarda; slots aparecem ao lado do carrossel.
-- [ ] K com 3 guardadas joga o combo (L e X não fazem mais nada): 3 cartas sobem juntas e aparece o nome do golpe (Folium, Atramentum, Tempestas, Finis, Vacuum).
-- [ ] Três cartas iguais: nome em amarelo com "x1.5". Combo contra carta/combo menor quebra o menor.
-- [ ] Com 3 guardadas e uma carta no ar (ou atordoado), K não joga o combo.
-- [ ] O inimigo joga combos de vez em quando e eles também podem quebrar ou ser quebrados.
-- [ ] Primeira vez de cada faixa: "Combo descoberto!" aparece uma só vez.
+## Etapa 2 — Combos, deck e menus (combos testados; menus pendentes)
+**Combos** (conferidos em 2026-12-03, exceto o que está aberto)
+- [x] K guarda a carta do topo (até 3) e os slots aparecem ao lado do carrossel.
+- [ ] Item não guarda: não dá para testar ainda, porque não há itens no deck.
+- [x] K com 3 guardadas joga o combo; as 3 cartas sobem juntas.
+- [ ] L e X não fazem mais nada (falta confirmar).
+- [ ] Com 3 guardadas e uma carta ainda no ar (ou atordoado), K não joga outro combo: é uma trava, só observe se parece estranho.
+- [x] O nome do golpe aparece certo (Folium, Atramentum, Tempestas, Finis, Vacuum).
+- [x] Três cartas iguais: nome em amarelo com "x1.5".
+- [x] Combo contra carta ou combo menor quebra o menor.
+- [x] O inimigo joga combos e eles também quebram ou são quebrados.
+- [x] Primeira vez de cada faixa: "Combo descoberto!" aparece uma só vez.
 
 **Menu inicial, deck e caderno**
 - [ ] O jogo abre no menu; os botões funcionam por teclado e por controle; Esc/B voltam.

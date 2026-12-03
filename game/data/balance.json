@@ -42,7 +42,8 @@
   "run": {
     "start_door_card": "batalha",
     "first_room_enemies": 2,
-    "second_room_enemies": 1,
+    "chosen_rooms": 2,
+    "chosen_room_enemies": 1,
     "reward_treasure": 30,
     "reward_battle": 60
   },

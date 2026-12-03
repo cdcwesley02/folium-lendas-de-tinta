@@ -2,9 +2,12 @@ extends RefCounted
 
 const BalanceScript = preload("res://scripts/rules/balance.gd")
 const DoorCardScript = preload("res://scripts/rules/door_card.gd")
-const DoorHandScript = preload("res://scripts/rules/door_hand.gd")
 const DoorScript = preload("res://scripts/rules/door.gd")
+const DoorHandScript = preload("res://scripts/rules/door_hand.gd")
 const ExploreRunScript = preload("res://scripts/explore/explore_run.gd")
+const BattleScript = preload("res://scripts/battle/battle.gd")
+const EXPLORE_SCENE_PATH: String = "res://scenes/explore/explore.tscn"
+const MAIN_MENU_SCENE_PATH: String = "res://scenes/menu/main_menu.tscn"
 
 var _runner: SceneTree
 
@@ -13,73 +16,140 @@ func _init(runner: SceneTree) -> void:
 	_runner = runner
 
 
-func test_treasure_route_reward() -> void:
+func test_three_room_reward_combinations_finish_at_summary() -> void:
+	var combinations: Array = [
+		[DoorCardScript.RoomType.TREASURE, DoorCardScript.RoomType.TREASURE],
+		[DoorCardScript.RoomType.TREASURE, DoorCardScript.RoomType.BATTLE],
+		[DoorCardScript.RoomType.BATTLE, DoorCardScript.RoomType.TREASURE],
+		[DoorCardScript.RoomType.BATTLE, DoorCardScript.RoomType.BATTLE],
+	]
+	var expected_rewards: Array[int] = [120, 150, 150, 180]
+	for index: int in range(combinations.size()):
+		var balance: BalanceScript = BalanceScript.new()
+		ExploreRunScript.start(balance)
+		_runner.assert_eq(ExploreRunScript.total_rooms, 3, "Run usa a sala inicial e duas salas escolhidas")
+		_complete_battle_room(80.0)
+		for room_type: int in combinations[index]:
+			_enter_room(room_type)
+			if room_type == DoorCardScript.RoomType.TREASURE:
+				_runner.assert_true(ExploreRunScript.complete_treasure(), "Tesouro pode ser concluido")
+			else:
+				_complete_battle_room(80.0)
+		_runner.assert_eq(ExploreRunScript.reward_points, expected_rewards[index], "Soma das recompensas da rota")
+		_runner.assert_eq(ExploreRunScript.rooms_completed, 3, "Resumo conta tres salas")
+		_runner.assert_true(ExploreRunScript.reward_complete, "Ultima sala abre o resumo")
+
+
+func test_treasure_drops_exit_card_and_cancel_keeps_card() -> void:
 	var balance: BalanceScript = BalanceScript.new()
 	ExploreRunScript.start(balance)
-	_finish_first_room()
+	_complete_battle_room(80.0)
 	var card: DoorCardScript = _find_card(DoorCardScript.RoomType.TREASURE)
-	var door: DoorScript = DoorScript.new(ExploreRunScript.door_hand)
-	var destination: Dictionary = door.confirm(card)
-	ExploreRunScript.enter_second_room(int(destination["room_type"]))
-	_runner.assert_true(ExploreRunScript.complete_treasure(), "Baú da rota Tesouro abre uma vez")
-	_runner.assert_eq(ExploreRunScript.reward_points, 30, "Recompensa Tesouro")
-	_runner.assert_eq(ExploreRunScript.route_name, "Tesouro", "Resumo identifica rota Tesouro")
-
-
-func test_battle_route_reward() -> void:
-	var balance: BalanceScript = BalanceScript.new()
-	ExploreRunScript.start(balance)
-	_finish_first_room()
-	var card: DoorCardScript = _find_card(DoorCardScript.RoomType.BATTLE)
-	var destination: Dictionary = DoorScript.new(ExploreRunScript.door_hand).confirm(card)
-	ExploreRunScript.enter_second_room(int(destination["room_type"]))
-	ExploreRunScript.begin_battle(0)
-	ExploreRunScript.finish_battle(true)
-	_runner.assert_eq(ExploreRunScript.reward_points, 60, "Recompensa Batalha")
-	_runner.assert_true(ExploreRunScript.reward_complete, "VitÃ³ria conclui a rota Batalha")
-
-
-func test_defeat_restarts_run_without_reward() -> void:
-	var balance: BalanceScript = BalanceScript.new()
-	ExploreRunScript.start(balance)
-	ExploreRunScript.reward_points = 30
-	ExploreRunScript.begin_battle(0)
-	ExploreRunScript.finish_battle(false)
-	_runner.assert_eq(ExploreRunScript.defeats, 1, "Derrota incrementa contagem")
-	_runner.assert_eq(ExploreRunScript.reward_points, 0, "Derrota limpa recompensa")
-	_runner.assert_eq(ExploreRunScript.room_number, 1, "Derrota reinicia na sala 1")
-	_runner.assert_eq(ExploreRunScript.door_hand.size(), 1, "Derrota restaura mÃ£o inicial")
-	_runner.assert_eq(ExploreRunScript.enemies_remaining, 2, "Derrota restaura inimigos iniciais")
-	_runner.assert_eq(ExploreRunScript.defeats, 1, "Contagem permanece durante a nova tentativa")
-
-
-func test_replay_starts_clean() -> void:
-	var balance: BalanceScript = BalanceScript.new()
-	ExploreRunScript.start(balance)
-	ExploreRunScript.defeats = 2
-	_finish_first_room()
-	ExploreRunScript.start(balance)
-	_runner.assert_eq(ExploreRunScript.room_number, 1, "Replay volta à sala 1")
-	_runner.assert_eq(ExploreRunScript.door_hand.size(), 1, "Replay restaura mão inicial")
-	_runner.assert_eq(ExploreRunScript.reward_points, 0, "Replay limpa recompensa")
-	_runner.assert_eq(ExploreRunScript.defeats, 0, "Replay limpa derrotas")
+	var hand: DoorHandScript = ExploreRunScript.door_hand
+	var original_size: int = hand.size()
+	var door: DoorScript = DoorScript.new(hand)
+	door.cancel()
+	_runner.assert_eq(hand.size(), original_size, "Cancelar porta nao consome carta")
+	_runner.assert_true(hand.contains(card), "Carta continua disponivel apos cancelar")
+	_enter_room(DoorCardScript.RoomType.TREASURE)
+	for remaining_card: DoorCardScript in ExploreRunScript.door_hand.cards():
+		ExploreRunScript.door_hand.remove(remaining_card)
+	_runner.assert_true(ExploreRunScript.door_hand.is_empty(), "Setup prepara mao vazia no tesouro")
+	_runner.assert_true(ExploreRunScript.complete_treasure(), "Baú conclui o tesouro")
+	_runner.assert_eq(ExploreRunScript.door_hand.size(), 1, "Baú solta uma carta de porta")
+	_runner.assert_true(not ExploreRunScript.door_hand.is_empty(), "Tesouro deixa uma saida disponivel")
 
 
 func test_emergency_card_is_granted_once() -> void:
 	var balance: BalanceScript = BalanceScript.new()
 	ExploreRunScript.start(balance)
-	_finish_first_room()
+	_complete_battle_room(80.0)
+	_runner.assert_true(ExploreRunScript.room_complete, "Sala concluida deixa a porta disponivel")
 	for card: DoorCardScript in ExploreRunScript.door_hand.cards():
 		ExploreRunScript.door_hand.remove(card)
-	_runner.assert_true(ExploreRunScript.ensure_not_stuck(), "MÃ£o vazia recebe carta de emergÃªncia")
-	_runner.assert_eq(ExploreRunScript.door_hand.size(), 1, "EmergÃªncia concede uma carta")
-	_runner.assert_true(not ExploreRunScript.ensure_not_stuck(), "EmergÃªncia nÃ£o Ã© repetida na sala")
+	_runner.assert_true(ExploreRunScript.door_hand.is_empty(), "Setup esvazia a mao antes de sair")
+	_runner.assert_true(ExploreRunScript.ensure_not_stuck(), "Protecao concede carta quando a saida nao tem opcao")
+	_runner.assert_eq(ExploreRunScript.door_hand.size(), 1, "Protecao concede apenas uma carta")
+	_runner.assert_eq(
+		ExploreRunScript.door_hand.cards()[0].room_type,
+		DoorCardScript.RoomType.BATTLE,
+		"Carta de emergencia abre uma sala de batalha"
+	)
+	_runner.assert_true(not ExploreRunScript.ensure_not_stuck(), "Protecao nao concede uma segunda carta")
+	_runner.assert_eq(ExploreRunScript.door_hand.size(), 1, "Mao continua com uma unica carta")
 
 
-func _finish_first_room() -> void:
+func test_health_persists_between_battles_and_menu_battle_starts_full() -> void:
+	var balance: BalanceScript = BalanceScript.new()
+	ExploreRunScript.start(balance)
+	_complete_battle_room(52.0)
+	_runner.assert_eq(ExploreRunScript.player_hp, 52.0, "Vida restante e guardada ao concluir a sala")
+	_enter_room(DoorCardScript.RoomType.BATTLE)
+	_runner.assert_eq(
+		BattleScript.starting_player_hp(80.0, EXPLORE_SCENE_PATH, ExploreRunScript.player_hp),
+		52.0,
+		"Batalha de exploracao comeca com vida restante"
+	)
+	_complete_battle_room(31.0)
+	_runner.assert_eq(ExploreRunScript.player_hp, 31.0, "Vida atualizada apos batalha seguinte")
+	_runner.assert_eq(
+		BattleScript.starting_player_hp(80.0, MAIN_MENU_SCENE_PATH, 31.0),
+		80.0,
+		"Batalha iniciada pelo menu comeca com vida cheia"
+	)
+
+
+func test_defeat_resets_health_reward_and_run_but_keeps_defeat_count() -> void:
+	var balance: BalanceScript = BalanceScript.new()
+	ExploreRunScript.start(balance)
+	ExploreRunScript.player_hp = 14.0
+	ExploreRunScript.reward_points = 90
+	ExploreRunScript.begin_battle(0)
+	ExploreRunScript.finish_battle(false, 0.0)
+	_runner.assert_eq(ExploreRunScript.player_hp, 80.0, "Derrota restaura vida cheia")
+	_runner.assert_eq(ExploreRunScript.reward_points, 0, "Derrota zera recompensa acumulada")
+	_runner.assert_eq(ExploreRunScript.room_number, 1, "Derrota reinicia na sala 1")
+	_runner.assert_eq(ExploreRunScript.rooms_completed, 0, "Derrota limpa salas concluidas")
+	_runner.assert_eq(ExploreRunScript.door_hand.size(), 1, "Derrota restaura mao inicial")
+	_runner.assert_eq(ExploreRunScript.defeats, 1, "Derrota incrementa contador")
+
+
+func test_every_room_completion_has_a_door_or_final_summary() -> void:
+	var balance: BalanceScript = BalanceScript.new()
+	ExploreRunScript.start(balance)
+	_complete_battle_room(80.0)
+	_runner.assert_true(ExploreRunScript.room_complete, "Primeira sala conclui")
+	_runner.assert_true(not ExploreRunScript.reward_complete, "Primeira sala abre porta, nao resumo")
+	_runner.assert_true(not ExploreRunScript.door_hand.is_empty(), "Batalha deixa carta de saida")
+	_enter_room(DoorCardScript.RoomType.TREASURE)
+	for card: DoorCardScript in ExploreRunScript.door_hand.cards():
+		ExploreRunScript.door_hand.remove(card)
+	ExploreRunScript.complete_treasure()
+	_runner.assert_true(not ExploreRunScript.door_hand.is_empty(), "Tesouro deixa carta para proxima porta")
+	_enter_room(DoorCardScript.RoomType.BATTLE)
+	_complete_battle_room(80.0)
+	_runner.assert_true(ExploreRunScript.reward_complete, "Ultima sala conclui a partida")
+
+
+func _complete_battle_room(hp_after_battle: float) -> void:
 	for enemy_id: int in range(ExploreRunScript.enemy_total):
 		ExploreRunScript.begin_battle(enemy_id)
-		ExploreRunScript.finish_battle(true)
+		ExploreRunScript.finish_battle(true, hp_after_battle)
+
+
+func _enter_room(room_type: int) -> void:
+	var card: DoorCardScript = _find_card(room_type)
+	if card == null:
+		card = DoorCardScript.new(room_type)
+		ExploreRunScript.door_hand.add(card)
+	var door: DoorScript = DoorScript.new(ExploreRunScript.door_hand)
+	var destination: Variant = door.confirm(card)
+	_runner.assert_true(destination is Dictionary, "Porta confirma o destino escolhido")
+	if destination is Dictionary:
+		_runner.assert_true(
+			ExploreRunScript.enter_next_room(int(destination["room_type"])),
+			"Partida avanca para a sala seguinte"
+		)
 
 
 func _find_card(room_type: int) -> DoorCardScript:

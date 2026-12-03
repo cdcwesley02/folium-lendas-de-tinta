@@ -46,6 +46,11 @@ theme_override_colors/font_color = Color(1, 0.85, 0.45, 1)
 theme_override_font_sizes/font_size = 24
 horizontal_alignment = 1
 
+[node name="Rooms" type="Label" parent="Center/Content"]
+theme_override_colors/font_color = Color(0.91, 0.93, 0.96, 1)
+theme_override_font_sizes/font_size = 19
+horizontal_alignment = 1
+
 [node name="Defeats" type="Label" parent="Center/Content"]
 theme_override_colors/font_color = Color(0.91, 0.93, 0.96, 1)
 theme_override_font_sizes/font_size = 19

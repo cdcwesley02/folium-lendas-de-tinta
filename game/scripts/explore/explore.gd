@@ -101,14 +101,14 @@ func _build_room() -> void:
 			)
 			_enemy_markers[enemy_id] = marker
 			_add_world_object(marker)
-	if ExploreRunScript.room_number == 1 and ExploreRunScript.enemies_remaining == 0:
+	if ExploreRunScript.room_complete and not ExploreRunScript.reward_complete:
 		_door_marker = _make_marker("PORTA", Vector2(78, 54), Color(0.38, 0.72, 0.52, 1.0))
 		_door_marker.position = Vector2(
 			_floor_rect.end.x - _door_marker.size.x - 20,
 			_floor_rect.get_center().y - _door_marker.size.y * 0.5
 		)
 		_add_world_object(_door_marker)
-	if ExploreRunScript.room_number == 2 and ExploreRunScript.room_type == DoorCardScript.RoomType.TREASURE:
+	if ExploreRunScript.room_type == DoorCardScript.RoomType.TREASURE:
 		if not ExploreRunScript.chest_opened:
 			_chest_marker = _make_marker("BAÚ", Vector2(66, 48), Color(0.84, 0.62, 0.23, 1.0))
 			_chest_marker.position = Vector2(
@@ -150,14 +150,18 @@ func _check_enemy_contact() -> void:
 
 
 func _interact() -> void:
-	if ExploreRunScript.room_number == 1 and ExploreRunScript.enemies_remaining == 0:
+	if ExploreRunScript.room_complete and _door_marker != null:
 		if _door_marker != null and _near_marker(_door_marker, 88.0):
 			_apply_door_protection()
 			_open_door_panel()
 		return
-	if ExploreRunScript.room_number == 2 and _chest_marker != null and _near_marker(_chest_marker, 76.0):
+	if _chest_marker != null and _near_marker(_chest_marker, 76.0):
 		if ExploreRunScript.complete_treasure():
-			get_tree().change_scene_to_file(SUMMARY_SCENE_PATH)
+			if ExploreRunScript.reward_complete:
+				get_tree().change_scene_to_file(SUMMARY_SCENE_PATH)
+			else:
+				_build_room()
+				_apply_door_protection()
 	_update_hud()
 
 
@@ -186,7 +190,7 @@ func _open_door_panel() -> void:
 
 func _confirm_door(destination: Dictionary) -> void:
 	_door_panel = null
-	ExploreRunScript.enter_second_room(int(destination["room_type"]))
+	ExploreRunScript.enter_next_room(int(destination["room_type"]))
 	_build_room()
 	_apply_door_protection()
 	_update_hud()

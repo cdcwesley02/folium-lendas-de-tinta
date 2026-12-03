@@ -28,6 +28,12 @@ static var _discovery_save_pending: bool = false
 @export var attack_reach: float = 110.0
 @export_file("*.tscn") var return_scene_path: String = MAIN_MENU_SCENE
 
+
+static func starting_player_hp(max_hp: float, battle_return_path: String, run_hp: float) -> float:
+	if battle_return_path == EXPLORE_SCENE:
+		return clampf(run_hp, 0.0, max_hp)
+	return max_hp
+
 @onready var _player: PlayerScript = $Player
 @onready var _enemy: EnemyScript = $Enemy
 @onready var _player_shape: Polygon2D = $Player/Shape
@@ -65,7 +71,12 @@ func _ready() -> void:
 	var rng: RandomNumberGenerator = RandomNumberGenerator.new()
 	rng.randomize()
 
-	var player_hp: float = float(balance.get_value("player.hp_start"))
+	var player_max_hp: float = float(balance.get_value("player.hp_start"))
+	var player_hp: float = starting_player_hp(
+		player_max_hp,
+		return_scene_path if ExploreRunScript.active else MAIN_MENU_SCENE,
+		ExploreRunScript.player_hp
+	)
 	var enemy_hp: float = float(balance.get_value("enemy.common.hp"))
 	_player_state = FighterScript.new(player_hp)
 	_enemy_state = FighterScript.new(enemy_hp)
@@ -115,7 +126,7 @@ func _ready() -> void:
 	_hud = HUDScene.instantiate() as HUDScript
 	_hud_layer.add_child(_hud)
 	_hud_layer.move_child(_hud, 0)
-	_hud.set_max_hp(player_hp, enemy_hp)
+	_hud.set_max_hp(player_max_hp, enemy_hp)
 	_update_view()
 
 
@@ -125,7 +136,7 @@ func _physics_process(delta: float) -> void:
 	if _result.visible:
 		if Input.is_action_just_pressed("attack"):
 			if return_scene_path == EXPLORE_SCENE:
-				ExploreRunScript.finish_battle(_enemy_state.hp <= 0.0)
+				ExploreRunScript.finish_battle(_enemy_state.hp <= 0.0, _player_state.hp)
 			get_tree().change_scene_to_file(return_scene_path)
 		else:
 			_update_view()

@@ -7,6 +7,7 @@ const MAIN_MENU_SCENE_PATH: String = "res://scenes/menu/main_menu.tscn"
 
 @onready var _route: Label = $Center/Content/Route
 @onready var _reward: Label = $Center/Content/Reward
+@onready var _rooms: Label = $Center/Content/Rooms
 @onready var _defeats: Label = $Center/Content/Defeats
 @onready var _replay: Button = $Center/Content/Replay
 @onready var _menu: Button = $Center/Content/Menu
@@ -15,6 +16,7 @@ const MAIN_MENU_SCENE_PATH: String = "res://scenes/menu/main_menu.tscn"
 func _ready() -> void:
 	_route.text = "Rota: %s" % ExploreRunScript.route_name
 	_reward.text = "Recompensa: %d" % ExploreRunScript.reward_points
+	_rooms.text = "Salas concluídas: %d" % ExploreRunScript.rooms_completed
 	_defeats.text = "Derrotas nesta partida: %d" % ExploreRunScript.defeats
 	_replay.focus_neighbor_left = _replay.get_path_to(_menu)
 	_replay.focus_neighbor_right = _replay.get_path_to(_menu)
