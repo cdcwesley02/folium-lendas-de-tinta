@@ -30,6 +30,7 @@
   },
   "timing": {
     "card_seconds": 0.4,
+    "card_linger_seconds": 0.6,
     "combo_seconds": 1.2,
     "stun_seconds": 0.8
   },

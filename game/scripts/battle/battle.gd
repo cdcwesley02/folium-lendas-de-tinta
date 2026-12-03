@@ -48,6 +48,7 @@ var _enemy_linger: CardLingerScript
 var _player_linger_combo: ComboScript.Result
 var _enemy_linger_combo: ComboScript.Result
 var _card_seconds: float
+var _card_linger_seconds: float
 var _combo_seconds: float
 var _stun_seconds: float
 var _damage_multiplier: float
@@ -75,6 +76,7 @@ func _ready() -> void:
 	_player_state.struck.connect(_start_card_linger.bind(_player_linger, true))
 	_enemy_state.struck.connect(_start_card_linger.bind(_enemy_linger, false))
 	_card_seconds = float(balance.get_value("timing.card_seconds"))
+	_card_linger_seconds = float(balance.get_value("timing.card_linger_seconds"))
 	_combo_seconds = float(balance.get_value("timing.combo_seconds"))
 	_stun_seconds = float(balance.get_value("timing.stun_seconds"))
 	_damage_multiplier = float(balance.get_value("damage.single_multiplier"))
@@ -170,7 +172,7 @@ func _play_cards(attacker: FighterScript, target: FighterScript, cards: Array[Ca
 func _start_card_linger(
 	cards: Array[CardScript], _hit: bool, linger: CardLingerScript, from_player: bool
 ) -> void:
-	linger.start(cards, STRIKE_SECONDS)
+	linger.start(cards, _card_linger_seconds)
 	var combo: ComboScript.Result
 	if cards.size() == ComboScript.CARD_COUNT:
 		combo = ComboScript.evaluate(

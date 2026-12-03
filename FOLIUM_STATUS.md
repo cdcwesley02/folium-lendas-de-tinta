@@ -11,7 +11,7 @@ Jogo de cartas em tempo real para PC (Godot 4, GDScript), no estilo de Kingdom H
 - **Carrossel** à esquerda, girado com U/O; carta vazia que se recarrega segurando o ataque.
 - **Carta usada sobe ao meio da tela** e só ataca ao chegar; o golpe é animado nos dois lados.
 - **Choque de cartas** (maior quebra menor, zero, empate) e **atordoamento** de 0,8 s.
-- **Guardar até 3 cartas** (K) e **jogar o combo** (L): faixas por soma (Folium, Atramentum, Tempestas, Finis, Vacuum), bônus para três iguais. O inimigo também joga combos.
+- **Guardar até 3 cartas** e **jogar o combo**, ambos com K (com 3 guardadas, K joga): faixas por soma (Folium, Atramentum, Tempestas, Finis, Vacuum), bônus para três iguais. O inimigo também joga combos.
 - **Perfil salvo** em arquivo: coleção de cartas, deck atual e combos descobertos.
 - **Batalha usa o deck do perfil** e, na primeira vez que o jogador joga uma faixa de combo, mostra "Combo descoberto!" e grava (mesmo que o combo seja quebrado depois).
 - **Menu inicial** (Batalhar, Montar deck, Caderno de combos), navegável por teclado e controle; ao fim da batalha volta ao menu. "Montar deck" e "Caderno" ainda são telas vazias.
@@ -19,12 +19,12 @@ Jogo de cartas em tempo real para PC (Godot 4, GDScript), no estilo de Kingdom H
 - **Caderno de combos:** mostra as 5 faixas; as descobertas aparecem reveladas e as outras como `???` (`Descobertos: N/5`).
 - **Exploração (protótipo, botão "Explorar" no menu):** mapa top down com sala 1 (2 inimigos que abrem a batalha existente), porta que mostra o destino antes de confirmar e permite cancelar, e as duas rotas da sala 2 (Tesouro ou Batalha). Derrota reinicia na sala 1. Ao fim da sala 2, resumo com a recompensa (Tesouro 30, Batalha 60, valores de teste) e o número de derrotas; "Jogar de novo" recomeça. Regras das portas: cartas de porta Tesouro e Batalha separadas das de combate, mão de portas, porta com prévia/cancelar/confirmar que gasta uma carta só, queda de carta e carta de emergência contra ficar sem saída.
 - **A carta fica parada no meio da tela** até a animação do golpe terminar (jogador e inimigo; carta quebrada some na hora).
-- **Último cartão concluído:** [T-019](tarefas/T-019.md). Cartões T-001 a T-020 estão `concluido`.
-- **Abrir:** abrir `game/project.godot` no Godot 4.x e apertar F5 (abre o menu inicial). Teclado: WASD move, J ataca/recarrega, U/O giram, K guarda, L combo. Controle: A, LB/RB, B, X.
-- **Testes:** comando em [docs/arquitetura.md](docs/arquitetura.md). **Não rodados agora:** o resultado vem do registro do cartão T-019 (76 testes passando, conferido pelo Revisor).
+- **Último cartão concluído:** [T-021](tarefas/T-021.md). Cartões T-001 a T-021 estão `concluido`.
+- **Abrir:** abrir `game/project.godot` no Godot 4.x e apertar F5 (abre o menu inicial). Teclado: WASD move, J ataca/recarrega, U/O giram, K guarda e, com 3 guardadas, joga o combo. Controle: A, LB/RB, B.
+- **Testes:** comando em [docs/arquitetura.md](docs/arquitetura.md). **Não rodados agora:** o resultado vem do registro do cartão T-021 (81 testes passando, conferido pelo Revisor).
 
 ## 3. Em andamento e próximo passo
-- **Etapa atual:** 3 (portas e salas, protótipo) **implementada, aguardando playtest**. A Etapa 2 também está sem playtest. Lista do que testar: [docs/playtests-pendentes.md](docs/playtests-pendentes.md); roteiro da Etapa 3: [docs/playtest-etapa3.md](docs/playtest-etapa3.md).
+- **Etapa atual:** 3 (portas e salas, protótipo) **implementada, aguardando playtest**. A Etapa 1 foi validada pelo dono do projeto (com os ajustes T-020 e T-021); a Etapa 2 ainda está sem playtest completo. Lista do que testar: [docs/playtests-pendentes.md](docs/playtests-pendentes.md); roteiro da Etapa 3: [docs/playtest-etapa3.md](docs/playtest-etapa3.md).
 - **Cartão em execução:** nenhum.
 - **Próximo passo:** playtest das Etapas 2 e 3 pelo dono do projeto; só depois planejar o que vem (descanso, loja, chefe, mais salas). Protótipo: mapa curto, cartas de porta separadas das de combate, escolha entre tesouro garantido e batalha com recompensa melhor.
 - **Decisão pendente:** nenhuma de design; as faixas de combo ficam como estão (ver Decisões recentes).
@@ -34,7 +34,8 @@ Jogo de cartas em tempo real para PC (Godot 4, GDScript), no estilo de Kingdom H
 ## 4. Decisões recentes
 - **Carrossel à esquerda e carta que sobe ao meio** — pedido do playtest 1; o ataque só vale na chegada. Ver [T-007](tarefas/T-007.md).
 - **U/O no lugar de Q/E** — pedido do playtest 2. Ver [T-008](tarefas/T-008.md).
-- **K guarda a carta do topo (até 3) e L joga o combo** — para o jogador escolher o combo; só com 3 cartas, sem itens. Ver [T-009](tarefas/T-009.md).
+- **K guarda a carta do topo (até 3) e, com 3 guardadas, K também joga o combo; a tecla L foi removida** — pedido do playtest 4, uma tecla só para os dois passos. Substitui a regra do [T-009](tarefas/T-009.md); ver [T-021](tarefas/T-021.md).
+- **A carta fica 0,6 s parada no meio, tempo próprio** — ajuste do playtest 4, separado da animação do golpe. Ver [T-021](tarefas/T-021.md).
 - **Inimigo também faz combos (25% das jogadas)** — para o inimigo disputar o centro da tela. Ver [T-010](tarefas/T-010.md).
 - **Perfil salvo em arquivo (coleção, deck, combos descobertos)** — para o deck e o caderno sobreviverem entre sessões. Ver [T-011](tarefas/T-011.md).
 - **"Combo descoberto!" registra ao jogar, não ao acertar** — para o aviso não depender de o golpe acertar. Ver [T-012](tarefas/T-012.md).
@@ -45,4 +46,4 @@ Jogo de cartas em tempo real para PC (Godot 4, GDScript), no estilo de Kingdom H
 
 ## Divergências entre as fontes
 - Nenhuma divergência relevante entre as fontes no momento da consulta.
-- Os resultados de testes (31, 32, 34, 43, 48, 53, 55, 61, 65, 71, 76) vêm do registro de cada cartão; nenhum foi rodado de novo para este documento.
+- Os resultados de testes (31, 32, 34, 43, 48, 53, 55, 61, 65, 71, 76, 81) vêm do registro de cada cartão; nenhum foi rodado de novo para este documento.

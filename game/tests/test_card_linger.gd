@@ -2,6 +2,7 @@ extends RefCounted
 
 const CardScript = preload("res://scripts/rules/card.gd")
 const CardLingerScript = preload("res://scripts/rules/card_linger.gd")
+const BalanceScript = preload("res://scripts/rules/balance.gd")
 
 var _runner: SceneTree
 
@@ -42,6 +43,20 @@ func test_start_replaces_cards_and_resets_duration() -> void:
 	_runner.assert_true(linger.is_active(), "Novo start deve reiniciar a duração")
 	linger.tick(0.05)
 	_runner.assert_true(not linger.is_active(), "Nova duração deve terminar ao zerar")
+
+
+func test_balance_linger_duration_outlasts_strike_animation() -> void:
+	var balance: BalanceScript = BalanceScript.new()
+	var linger: CardLinger = CardLingerScript.new()
+	var duration: float = float(balance.get_value("timing.card_linger_seconds"))
+	_runner.assert_eq(duration, 0.6, "PermanÃªncia definida no balance")
+	linger.start([CardScript.new(6)], duration)
+	linger.tick(0.25)
+	_runner.assert_true(linger.is_active(), "Carta continua apÃ³s a animaÃ§Ã£o do golpe")
+	linger.tick(0.34)
+	_runner.assert_true(linger.is_active(), "Carta permanece antes de 0,6 s")
+	linger.tick(0.01)
+	_runner.assert_true(not linger.is_active(), "Carta some ao completar 0,6 s")
 
 
 func test_tick_never_makes_remaining_duration_negative() -> void:

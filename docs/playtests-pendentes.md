@@ -4,6 +4,7 @@ Lista do que o Wesley precisa jogar e validar. Marque `[x]` quando estiver ok; s
 
 ## Etapa 1 — Batalha (parcialmente testada em 2026-12-03)
 - [ ] J ataca; a carta sobe do carrossel (esquerda) até o meio e fica lá até o golpe terminar.
+- [ ] A carta fica parada no meio por ~0,6 s depois de chegar, até o golpe terminar (validado na Etapa 1).
 - [ ] O personagem avança contra o inimigo ao golpear; o alvo pisca ao ser atingido; o inimigo faz o mesmo.
 - [ ] Choque: uma carta maior quebra a menor e quem perde fica atordoado (~0,8 s). Zero perde para qualquer carta. Empate anula as duas.
 - [ ] Recarga: com a carta vazia, segurar J enche a barra e o deck volta (com menos cartas a cada recarga).
@@ -14,9 +15,9 @@ Lista do que o Wesley precisa jogar e validar. Marque `[x]` quando estiver ok; s
 ## Etapa 2 — Combos, deck e menus (ainda não testada)
 **Combos**
 - [ ] K guarda a carta do topo (até 3); item não guarda; slots aparecem ao lado do carrossel.
-- [ ] L com 3 guardadas joga o combo: 3 cartas sobem juntas e aparece o nome do golpe (Folium, Atramentum, Tempestas, Finis, Vacuum).
+- [ ] K com 3 guardadas joga o combo (L e X não fazem mais nada): 3 cartas sobem juntas e aparece o nome do golpe (Folium, Atramentum, Tempestas, Finis, Vacuum).
 - [ ] Três cartas iguais: nome em amarelo com "x1.5". Combo contra carta/combo menor quebra o menor.
-- [ ] L com menos de 3 guardadas não faz nada.
+- [ ] Com 3 guardadas e uma carta no ar (ou atordoado), K não joga o combo.
 - [ ] O inimigo joga combos de vez em quando e eles também podem quebrar ou ser quebrados.
 - [ ] Primeira vez de cada faixa: "Combo descoberto!" aparece uma só vez.
 
