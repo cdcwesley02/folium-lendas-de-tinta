@@ -10,6 +10,19 @@ func _init(runner: SceneTree) -> void:
 	_runner = runner
 
 
+func test_airborne_progress_follows_card_time_and_clears_on_cancel() -> void:
+	var attacker: FighterScript = FighterScript.new(10.0)
+	var target: FighterScript = FighterScript.new(10.0)
+	var card_seconds: float = 0.5
+	attacker.play(CardScript.new(5), target, card_seconds, 1.0)
+	_runner.assert_eq(attacker.airborne_progress(card_seconds), 0.0, "Carta começa no slot")
+	attacker.advance(0.25, target, true, 1.0)
+	_runner.assert_eq(attacker.airborne_progress(card_seconds), 0.5, "Meio do tempo, meio do trajeto")
+	_runner.assert_eq(target.hp, 10.0, "Consultar o progresso não aplica dano")
+	target.play(CardScript.new(5), attacker, card_seconds, 1.0)
+	_runner.assert_eq(attacker.airborne_progress(card_seconds), 0.0, "Carta anulada perde o progresso")
+
+
 func test_winning_incoming_card_expires_and_damages() -> void:
 	var active: FighterScript = FighterScript.new(10.0)
 	var incoming: FighterScript = FighterScript.new(10.0)

@@ -112,12 +112,16 @@ func _physics_process(delta: float) -> void:
 func _update_view() -> void:
 	var reload_progress: float = 0.0 if _result.visible else _player.reload_progress()
 	_hud.show_deck(_player.deck, reload_progress)
+	_hud.show_airborne(
+		_player_state.airborne_card, _player_state.airborne_progress(_card_seconds),
+		_enemy_state.airborne_card, _enemy_state.airborne_progress(_card_seconds)
+	)
 	_hud.show_hp(_player_state.hp, _enemy_state.hp, _enemy.get_global_transform_with_canvas().origin)
 	_player_shape.self_modulate = STUN_TINT if _player_state.is_stunned() else Color.WHITE
 	_enemy.self_modulate = STUN_TINT if _enemy_state.is_stunned() else Color.WHITE
-	_player_card.text = _airborne_text(_player_state)
-	_enemy_card.text = _airborne_text(_enemy_state)
-	if _enemy_card.text.is_empty() and _enemy.ai.is_reloading:
+	_player_card.text = "Atordoado" if _player_state.is_stunned() else ""
+	_enemy_card.text = "Atordoado" if _enemy_state.is_stunned() else ""
+	if not _enemy_state.is_stunned() and _enemy.ai.is_reloading:
 		_enemy_card.text = "Recarga"
 	_position_card_label(_player_card, _player.position, _player_card_offset)
 	_position_card_label(_enemy_card, _enemy.position, _enemy_card_offset)
@@ -129,9 +133,3 @@ func _position_card_label(label: Label, actor_position: Vector2, offset: Vector2
 	if label_position.y < viewport.position.y:
 		label_position.y = actor_position.y + EnemyScript.BODY_RADIUS
 	label.position = label_position.clamp(viewport.position, viewport.end - label.size) - actor_position
-
-
-func _airborne_text(fighter: FighterScript) -> String:
-	if fighter.airborne_card != null:
-		return str(fighter.airborne_card.number)
-	return "Atordoado" if fighter.is_stunned() else ""

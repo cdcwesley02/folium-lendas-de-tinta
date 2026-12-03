@@ -23,6 +23,12 @@ func can_play() -> bool:
 	return not is_stunned() and airborne_card == null
 
 
+func airborne_progress(card_seconds: float) -> float:
+	if airborne_card == null or card_seconds <= 0.0:
+		return 0.0
+	return clampf(1.0 - _air_time / card_seconds, 0.0, 1.0)
+
+
 func play(card: CardScript, opponent: BattleFighter, card_seconds: float, stun_seconds: float) -> void:
 	if card == null or not can_play():
 		return

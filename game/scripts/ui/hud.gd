@@ -5,6 +5,7 @@ const DeckScript = preload("res://scripts/rules/deck.gd")
 
 @onready var _previous: ColorRect = $Carousel/Previous
 @onready var _previous_number: Label = $Carousel/Previous/Number
+@onready var _top_slot: ColorRect = $Carousel/Top
 @onready var _top_number: Label = $Carousel/Top/Number
 @onready var _next: ColorRect = $Carousel/Next
 @onready var _next_number: Label = $Carousel/Next/Number
@@ -16,6 +17,11 @@ const DeckScript = preload("res://scripts/rules/deck.gd")
 @onready var _enemy_health: Control = $EnemyHealth
 @onready var _enemy_bar: ProgressBar = $EnemyHealth/Bar
 @onready var _enemy_hp: Label = $EnemyHealth/HP
+@onready var _enemy_slot: ColorRect = $EnemyDeck
+@onready var _player_airborne: ColorRect = $PlayerAirborne
+@onready var _player_airborne_number: Label = $PlayerAirborne/Number
+@onready var _enemy_airborne: ColorRect = $EnemyAirborne
+@onready var _enemy_airborne_number: Label = $EnemyAirborne/Number
 
 
 func set_max_hp(player_hp: float, enemy_hp: float) -> void:
@@ -36,6 +42,32 @@ func show_deck(deck: DeckScript, reload_progress: float) -> void:
 	_reload_hint.visible = top == null
 	_reload.value = reload_progress
 	_reload.visible = top == null and reload_progress > 0.0
+
+
+func show_airborne(
+	player_card: CardScript, player_progress: float, enemy_card: CardScript, enemy_progress: float
+) -> void:
+	_show_flying_card(
+		player_card, player_progress, _top_slot, _player_airborne, _player_airborne_number,
+		size * Vector2(0.445, 0.4)
+	)
+	_show_flying_card(
+		enemy_card, enemy_progress, _enemy_slot, _enemy_airborne, _enemy_airborne_number,
+		size * Vector2(0.555, 0.4)
+	)
+
+
+func _show_flying_card(
+	card: CardScript, progress: float, slot: ColorRect, copy: ColorRect, number_label: Label, destination: Vector2
+) -> void:
+	copy.visible = card != null
+	if card == null:
+		return
+
+	copy.size = slot.size
+	var origin: Vector2 = slot.get_global_rect().get_center() - global_position
+	copy.position = origin.lerp(destination, progress) - copy.size * 0.5
+	number_label.text = _card_text(card)
 
 
 func show_hp(player_hp: float, enemy_hp: float, enemy_position: Vector2) -> void:
