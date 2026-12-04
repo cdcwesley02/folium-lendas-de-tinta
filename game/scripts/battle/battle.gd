@@ -212,9 +212,12 @@ func _physics_process(delta: float) -> void:
 				_awaiting_attack_release = false
 			return
 		if Input.is_action_just_pressed("attack"):
-			if return_scene_path == EXPLORE_SCENE:
+			var explore_battle: bool = return_scene_path == EXPLORE_SCENE
+			if explore_battle:
 				ExploreRunScript.finish_battle(_enemy_state.hp <= 0.0, _player_state.hp)
-			get_tree().change_scene_to_file(return_scene_path)
+			var show_defeat_summary: bool = explore_battle and ExploreRunScript.defeat_summary_pending
+			var destination_scene: String = "res://scenes/explore/summary.tscn" if show_defeat_summary else return_scene_path
+			get_tree().change_scene_to_file(destination_scene)
 		else:
 			_update_view()
 		return

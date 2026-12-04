@@ -1,6 +1,6 @@
 # Folium: Lendas de Tinta — status
 
-**Data:** 2026-12-02 · **Branch:** `main` · **Commit consultado:** `3a671ec` (igual a `origin/main`); este documento descreve o estado após o T-016 (mais a Etapa 3 completa em protótipo), commitado logo em seguida.
+**Data:** 2026-12-04 · **Branch:** `main` · **Base:** `131a90a` (T-041) mais o T-042, commitado em seguida; o hash final é o commit `T-042` em `main`.
 **Legenda:** *publicado* = no GitHub · *local* = só nesta máquina (este arquivo, até o commit) · *planejado* = só em cartão, sem código.
 
 ## 1. Visão do jogo
@@ -14,7 +14,7 @@ Jogo de cartas em tempo real para PC (Godot 4, GDScript), no estilo de Kingdom H
 - **Guardar até 3 cartas** e **jogar o combo**, ambos com K (com 3 guardadas, K joga): faixas por soma (Folium, Atramentum, Tempestas, Finis, Vacuum), bônus para três iguais. O inimigo também joga combos.
 - **Perfil salvo** em arquivo: coleção de cartas, deck atual e combos descobertos.
 - **Batalha usa o deck do perfil** e, na primeira vez que o jogador joga uma faixa de combo, mostra "Combo descoberto!" e grava (mesmo que o combo seja quebrado depois).
-- **Menu inicial** (Batalhar, Montar deck, Caderno de combos), navegável por teclado e controle; ao fim da batalha volta ao menu. "Montar deck" e "Caderno" ainda são telas vazias.
+- **Menu inicial** (Batalhar, Montar deck, Caderno de combos), navegável por teclado e controle; ao fim da batalha volta ao menu. As telas "Montar deck" e "Caderno" já funcionam (ver abaixo).
 - **Montar deck** (menu): adicionar e tirar cartas da coleção, limite de 120 pontos (carta 0 custa 10), mínimo de 60 para batalhar; o deck salvo vale na batalha seguinte.
 - **Caderno de combos:** mostra as 5 faixas; as descobertas aparecem reveladas e as outras como `???` (`Descobertos: N/5`).
 - **Exploração (protótipo, botão "Explorar" no menu):** mapa top down com sala 1 (2 inimigos que abrem a batalha existente) e três salas escolhidas pela porta (Tesouro, Batalha ou Descanso), cada porta mostrando o destino antes de confirmar e permitindo cancelar. Depois das salas escolhidas, a porta leva sempre ao chefe provisório ("Guardião", vida 300, deck forte, combos frequentes); vencer fecha a partida, e o resumo mostra a rota feita, a recompensa, as derrotas e a vida final. A vida do jogador passa de uma sala para a outra; sala de Tesouro também solta uma carta de porta, e a sala de Descanso cura metade da vida máxima e solta uma carta. Derrota reinicia na sala 1. Ao fim da última sala, resumo com a recompensa (Tesouro 30, Batalha 60, valores de teste) e o número de derrotas; "Jogar de novo" recomeça. Regras das portas: cartas de porta Tesouro e Batalha separadas das de combate, mão de portas, porta com prévia/cancelar/confirmar que gasta uma carta só, queda de carta e carta de emergência contra ficar sem saída.
@@ -34,13 +34,14 @@ Jogo de cartas em tempo real para PC (Godot 4, GDScript), no estilo de Kingdom H
 - **Curupira:** o chefe agora se chama Curupira (vida 300, deck de 12 cartas de 3 a 9, Dano 3) e joga um combo de 3 cartas a cada 10 s, sem contar o tempo atordoado ou recarregando. Ainda sem característica única.
 - **Experiência e nível:** vencer inimigo dá XP (comum 20, chefe 150); a tela de vitória mostra a barra subindo; cada nível pede mais XP que o anterior e abre a escolha entre +vida, +pontos de deck ou +Dano; tudo fica no perfil.
 - **Inimigos no mapa andam:** vagam, perseguem o jogador de perto (mais devagar que ele) e abrem a batalha ao tocar; há 1,5 s de margem ao entrar na sala ou voltar da batalha; o chefe espera e depois persegue. O último inimigo de toda sala de Batalha solta uma carta de porta (tipo sorteado).
-- **Último cartão concluído:** [T-041](tarefas/T-041.md). Cartões T-001 a T-041 estão `concluido`.
+- **Mapa da rota no resumo:** ao vencer o Curupira, o resumo mostra o mapa de 9 salas com o caminho feito: ordem da primeira visita, tipo da sala, carta de porta usada e a sala final marcada; salas não visitadas ficam escuras. Cancelar porta e revisitar sala não registram nada. A derrota agora abre um resumo da tentativa (rota até a derrota) com "Tentar de novo", e o mapa reinicia como antes. A lista longa de ganhos rola com U/O (LB/RB). Só apresentação e registro; nenhuma regra mudou.
+- **Último cartão concluído:** [T-042](tarefas/T-042.md). Cartões T-001 a T-042 estão `concluido`.
 - **Abrir:** abrir `game/project.godot` no Godot 4.x e apertar F5 (abre o menu inicial). Teclado: WASD move, J ataca/recarrega, U/O giram, K guarda e, com 3 guardadas, joga o combo. Controle: A, LB/RB, B.
-- **Testes:** comando em [docs/arquitetura.md](docs/arquitetura.md). **Não rodados agora:** o resultado vem do registro do cartão T-041 (143 testes passando, conferido pelo Revisor).
+- **Testes:** comando em [docs/arquitetura.md](docs/arquitetura.md). **Não rodados agora:** o resultado vem do registro do cartão T-042 (146 testes passando no T-042, conferido pelo Revisor).
 
 ## 3. Em andamento e próximo passo
 - **Etapa atual:** 4 (Capítulo 1 completo, com mapa fixo e a pena) **implementada e verificada tecnicamente pelo Revisor com combate simulado**: menu, rota com salas de batalha, tesouro, descanso e loja, XP e nível, Tinta e poça, DP, caixas e baús, Curupira e três textos de história provisórios. Falta o playtest do dono do projeto sobre sensação de jogo, dificuldade e economia. Roteiros (com mapa e pena): [docs/playtest-etapa4.md](docs/playtest-etapa4.md) e [docs/playtests-pendentes.md](docs/playtests-pendentes.md).
-- **Cartão em execução:** nenhum. T-001 a T-041 estão concluídos; não há cartão planejado.
+- **Cartão em execução:** nenhum. T-001 a T-042 estão concluídos; não há cartão planejado.
 - **Etapa 4 (T-028 a T-035 concluídos):** [T-028](tarefas/T-028.md) experiência e nível; [T-029](tarefas/T-029.md) Curupira; [T-030](tarefas/T-030.md) Tinta e poça; [T-031](tarefas/T-031.md) coleção por carta e melhoria; [T-032](tarefas/T-032.md) DP, caixas e baús; [T-033](tarefas/T-033.md) loja; [T-034](tarefas/T-034.md) Capítulo 1 completo; [T-035](tarefas/T-035.md) inimigos andando no mapa.
 - **Próximo passo do dono do projeto:** jogar o Capítulo 1 do menu até o fim e responder às perguntas do [roteiro](docs/playtest-etapa4.md): ritmo, dificuldade (Curupira com 300 de vida), economia de Tinta e DP, e se as cartas de porta bastam para subir de nível. Também reescrever os textos provisórios.
 - **Decisão pendente:** nenhuma de design; as faixas de combo ficam como estão (ver Decisões recentes).
@@ -70,4 +71,4 @@ Jogo de cartas em tempo real para PC (Godot 4, GDScript), no estilo de Kingdom H
 
 ## Divergências entre as fontes
 - Nenhuma divergência relevante entre as fontes no momento da consulta.
-- Os resultados de testes (31, 32, 34, 43, 48, 53, 55, 61, 65, 71, 76, 81, 82, 85, 89, 90, 93, 98, 103, 107, 108, 111, 115, 123, 131, 135, 138, 139, 141, 143) vêm do registro de cada cartão; nenhum foi rodado de novo para este documento.
+- Os resultados de testes (31, 32, 34, 43, 48, 53, 55, 61, 65, 71, 76, 81, 82, 85, 89, 90, 93, 98, 103, 107, 108, 111, 115, 123, 131, 135, 138, 139, 141, 143, 146) vêm do registro de cada cartão; nenhum foi rodado de novo para este documento.

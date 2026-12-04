@@ -25,6 +25,8 @@ game/
 - `scripts/explore/enemy_wander.gd` mantém o movimento, perseguição e contato dos inimigos como regra pura, com sorteio injetado.
 - `scripts/rules/leveling.gd` calcula XP e níveis pendentes; `Profile` persiste progresso e escolhas de atributo.
 - `scripts/rules/chapter_map.gd` carrega a topologia fixa do Capítulo 1 e mantém descoberta, navegação e conteúdo das salas.
+- `scripts/rules/route_log.gd` registra primeiras visitas e snapshots da rota exibidos no resumo da tentativa.
+- `scripts/explore/map_panel.gd` desenha o mapa da rota no resumo de vitória ou derrota usando os estilos e coordenadas do mapa de exploração.
 - `scripts/explore/explore_run.gd` usa o mapa real para navegação por portas, persistência de estado por sala e histórico da rota da partida.
 - `scripts/explore/map_panel.gd` desenha o mapa de salas durante a exploração; a ação `map` alterna o painel e pausa o movimento.
 - `scripts/explore/door_gesture.gd` apresenta o toque, a escrita e a virada de página da porta; o callback só troca de sala ao concluir ou pular.

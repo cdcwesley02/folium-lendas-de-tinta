@@ -58,4 +58,5 @@ Roteiro com 5 passos e 6 perguntas em [playtest-etapa3.md](playtest-etapa3.md): 
 Roteiro em [playtest-etapa4.md](playtest-etapa4.md): abertura, apresentacao de Domovoi, trilha da mae apos Curupira, resumo e persistencia da conclusao.
 - [ ] Validar o Capitulo 1 jogavel do inicio ao fim.
 - [ ] Confirmar a conclusao apos fechar e reabrir o jogo.
+- [ ] Conferir o mapa da rota no resumo (vitoria e derrota): roteiro em [playtest-mapa-rota.md](playtest-mapa-rota.md).
 - Notas:

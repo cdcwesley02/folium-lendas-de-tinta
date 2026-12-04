@@ -7,6 +7,10 @@ const BOSS_PURPLE: Color = Color("#b779da")
 
 var _chapter_map: ChapterMapScript
 var _blink_time: float = 0.0
+var _route_mode: bool = false
+var _route_entries: Array[Dictionary] = []
+var _route_end_room: int = -1
+var _route_outcome: String = ""
 
 
 static func style_for_room(room: Dictionary) -> Dictionary:
@@ -44,6 +48,19 @@ static func style_for_room(room: Dictionary) -> Dictionary:
 
 func configure(chapter_map: ChapterMapScript) -> void:
 	_chapter_map = chapter_map
+	_route_mode = false
+	queue_redraw()
+
+
+func configure_route(chapter_map: ChapterMapScript, route: Dictionary) -> void:
+	_chapter_map = chapter_map
+	_route_mode = true
+	_route_entries.clear()
+	for entry: Variant in route.get("entries", []):
+		if entry is Dictionary:
+			_route_entries.append(entry.duplicate(true))
+	_route_end_room = int(route.get("end_room_id", -1))
+	_route_outcome = str(route.get("outcome", ""))
 	queue_redraw()
 
 
@@ -60,6 +77,9 @@ func _process(delta: float) -> void:
 
 func _draw() -> void:
 	if _chapter_map == null:
+		return
+	if _route_mode:
+		_draw_route()
 		return
 	draw_rect(Rect2(Vector2.ZERO, size), Color(0.015, 0.02, 0.03, 0.82))
 	var panel_rect: Rect2 = Rect2(size * 0.08, size * 0.84)
@@ -93,6 +113,43 @@ func _draw() -> void:
 			var pulse: float = 0.65 + absf(sin(_blink_time * 4.0)) * 0.35
 			draw_rect(room_rect.grow(5.0), Color(1.0, 1.0, 1.0, pulse), false, 3.0)
 	_draw_legend(font, panel_rect)
+
+
+func _draw_route() -> void:
+	var font: Font = ThemeDB.fallback_font
+	var board_origin: Vector2 = Vector2(46.0, 42.0)
+	var board_size: Vector2 = size - Vector2(92.0, 116.0)
+	var bounds: Rect2 = _coordinate_bounds(_chapter_map)
+	var order_by_room: Dictionary = {}
+	var card_by_room: Dictionary = {}
+	for entry: Dictionary in _route_entries:
+		var room_id: int = int(entry["room_id"])
+		order_by_room[room_id] = int(entry["order"])
+		card_by_room[room_id] = str(entry.get("card_name", ""))
+	for edge: Array in _chapter_map.connections:
+		var first: Dictionary = _chapter_map.room_data(int(edge[0]))
+		var second: Dictionary = _chapter_map.room_data(int(edge[1]))
+		var visited: bool = order_by_room.has(int(edge[0])) and order_by_room.has(int(edge[1]))
+		draw_line(_room_position(first, board_origin, board_size, bounds), _room_position(second, board_origin, board_size, bounds), Color("#8291a3") if visited else Color(0.38, 0.42, 0.48, 0.3), 3.0 if visited else 1.5)
+	for room_id: int in _chapter_map.rooms:
+		var room: Dictionary = _chapter_map.room_data(room_id)
+		var pos: Vector2 = _room_position(room, board_origin, board_size, bounds)
+		var rect: Rect2 = Rect2(pos - Vector2(24.0, 24.0), Vector2(48.0, 48.0))
+		var style: Dictionary = style_for_room(room)
+		draw_rect(rect, style["fill"])
+		draw_rect(rect, style["border"], false, 2.0)
+		var letter: String = str(style["letter"])
+		if not letter.is_empty():
+			draw_string(font, Vector2(rect.position.x, rect.position.y + 32.0), letter, HORIZONTAL_ALIGNMENT_CENTER, rect.size.x, 22, style["text_color"])
+		if order_by_room.has(room_id):
+			draw_string(font, Vector2(pos.x - 16.0, rect.position.y - 8.0), str(order_by_room[room_id]), HORIZONTAL_ALIGNMENT_CENTER, 32.0, 17, Color.WHITE)
+			var card: String = str(card_by_room.get(room_id, ""))
+			if not card.is_empty():
+				draw_string(font, Vector2(pos.x - 50.0, rect.end.y + 18.0), card, HORIZONTAL_ALIGNMENT_CENTER, 100.0, 13, Color("#e0e5ec"))
+		if room_id == _route_end_room:
+			var end_color: Color = Color("#d7c35b") if _route_outcome == "victory" else Color("#e15b5b")
+			draw_rect(rect.grow(5.0), end_color, false, 3.0)
+			draw_string(font, Vector2(pos.x - 35.0, rect.end.y + 38.0), "Fim", HORIZONTAL_ALIGNMENT_CENTER, 70.0, 15, end_color)
 
 
 

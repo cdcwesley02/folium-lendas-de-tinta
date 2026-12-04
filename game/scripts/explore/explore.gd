@@ -565,7 +565,7 @@ func _confirm_door(destination: Dictionary) -> void:
 
 
 func _complete_revealed_door(target_room_id: int, destination: Dictionary) -> void:
-	if not ExploreRunScript.enter_revealed_room(target_room_id, int(destination["room_type"])):
+	if not ExploreRunScript.enter_revealed_room(target_room_id, int(destination["room_type"]), str(destination.get("card_name", ""))):
 		ExploreRunScript.notice = "NÃ£o foi possÃ­vel entrar na sala escolhida."
 	_build_room()
 	_apply_door_protection()

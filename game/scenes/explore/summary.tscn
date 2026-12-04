@@ -1,6 +1,7 @@
-[gd_scene load_steps=2 format=3]
+﻿[gd_scene load_steps=3 format=3]
 
 [ext_resource type="Script" path="res://scripts/explore/summary.gd" id="1_summary"]
+[ext_resource type="Script" path="res://scripts/explore/map_panel.gd" id="2_map_panel"]
 
 [node name="Summary" type="Control"]
 anchors_preset = 15
@@ -27,44 +28,72 @@ grow_horizontal = 2
 grow_vertical = 2
 
 [node name="Content" type="VBoxContainer" parent="Center"]
- custom_minimum_size = Vector2(420, 0)
- theme_override_constants/separation = 18
+custom_minimum_size = Vector2(960, 0)
+theme_override_constants/separation = 3
 
 [node name="Title" type="Label" parent="Center/Content"]
 theme_override_colors/font_color = Color(0.686, 0.9, 0.961, 1)
-theme_override_font_sizes/font_size = 32
+theme_override_font_sizes/font_size = 28
 text = "Partida concluída"
 horizontal_alignment = 1
 
+[node name="RouteMap" type="Control" parent="Center/Content"]
+custom_minimum_size = Vector2(940, 240)
+size_flags_horizontal = 4
+mouse_filter = 2
+script = ExtResource("2_map_panel")
+
 [node name="Route" type="Label" parent="Center/Content"]
+custom_minimum_size = Vector2(940, 0)
 theme_override_colors/font_color = Color(0.91, 0.93, 0.96, 1)
 theme_override_font_sizes/font_size = 21
 horizontal_alignment = 1
 
-[node name="Reward" type="Label" parent="Center/Content"]
+[node name="RewardScroll" type="ScrollContainer" parent="Center/Content"]
+custom_minimum_size = Vector2(940, 72)
+size_flags_horizontal = 4
+horizontal_scroll_mode = 0
+vertical_scroll_mode = 1
+
+[node name="Reward" type="Label" parent="Center/Content/RewardScroll"]
+custom_minimum_size = Vector2(940, 0)
+size_flags_horizontal = 3
 theme_override_colors/font_color = Color(1, 0.85, 0.45, 1)
-theme_override_font_sizes/font_size = 24
+theme_override_font_sizes/font_size = 18
 autowrap_mode = 2
 horizontal_alignment = 1
 
+[node name="RewardScrollHint" type="Label" parent="Center/Content"]
+theme_override_colors/font_color = Color(0.64, 0.7, 0.78, 1)
+theme_override_font_sizes/font_size = 14
+text = "U/O: rolar ganhos"
+horizontal_alignment = 1
+visible = false
+
 [node name="Rooms" type="Label" parent="Center/Content"]
 theme_override_colors/font_color = Color(0.91, 0.93, 0.96, 1)
-theme_override_font_sizes/font_size = 19
+theme_override_font_sizes/font_size = 17
 horizontal_alignment = 1
 
 [node name="FinalHP" type="Label" parent="Center/Content"]
 theme_override_colors/font_color = Color(0.91, 0.93, 0.96, 1)
-theme_override_font_sizes/font_size = 19
+theme_override_font_sizes/font_size = 17
 horizontal_alignment = 1
+
+[node name="BossHP" type="Label" parent="Center/Content"]
+theme_override_colors/font_color = Color(0.91, 0.93, 0.96, 1)
+theme_override_font_sizes/font_size = 17
+horizontal_alignment = 1
+visible = false
 
 [node name="Defeats" type="Label" parent="Center/Content"]
 theme_override_colors/font_color = Color(0.91, 0.93, 0.96, 1)
-theme_override_font_sizes/font_size = 19
+theme_override_font_sizes/font_size = 17
 horizontal_alignment = 1
 
 [node name="Wallet" type="Label" parent="Center/Content"]
 theme_override_colors/font_color = Color(0.91, 0.93, 0.96, 1)
-theme_override_font_sizes/font_size = 19
+theme_override_font_sizes/font_size = 17
 horizontal_alignment = 1
 
 [node name="Replay" type="Button" parent="Center/Content"]
@@ -72,3 +101,5 @@ text = "Jogar de novo"
 
 [node name="Menu" type="Button" parent="Center/Content"]
 text = "Voltar ao menu"
+
+

@@ -10,6 +10,7 @@ const InkScript = preload("res://scripts/rules/ink.gd")
 const LootScript = preload("res://scripts/rules/loot.gd")
 const ShopScript = preload("res://scripts/rules/shop.gd")
 const ChapterMapScript = preload("res://scripts/rules/chapter_map.gd")
+const RouteLogScript = preload("res://scripts/rules/route_log.gd")
 
 static var active: bool = false
 static var room_number: int = 1
@@ -48,6 +49,9 @@ static var _emergency_granted_this_room: bool = false
 static var chapter_map: ChapterMapScript
 static var previous_room_id: int = -1
 static var shop_by_room: Dictionary = {}
+static var route_log: RouteLogScript
+static var last_summary: Dictionary = {}
+static var defeat_summary_pending: bool = false
 
 
 static func start(balance: BalanceScript, reset_defeats: bool = true) -> void:
@@ -55,6 +59,7 @@ static func start(balance: BalanceScript, reset_defeats: bool = true) -> void:
 	active = true
 	defeat_recorded = false
 	chapter_map = ChapterMapScript.new()
+	route_log = RouteLogScript.new()
 	if not chapter_map.last_error.is_empty():
 		push_error("Chapter 1 map could not load: %s" % chapter_map.last_error)
 	room_number = chapter_map.current_room_id
@@ -88,13 +93,16 @@ static func start(balance: BalanceScript, reset_defeats: bool = true) -> void:
 	shop_by_room.clear()
 	if reset_defeats:
 		defeats = 0
+		defeat_summary_pending = false
 	notice = ""
 	_load_current_room()
 	_record_current_room()
+	if chapter_map.current_room_id == chapter_map.start_room_id:
+		route_log.record(chapter_map.start_room_id, room_type, false, "")
 
 
-static func enter_revealed_room(room_id: int, destination_type: int) -> bool:
-	return _enter_map_room(room_id, destination_type, true)
+static func enter_revealed_room(room_id: int, destination_type: int, card_name: String = "") -> bool:
+	return _enter_map_room(room_id, destination_type, true, card_name)
 
 
 static func enter_visited_room(room_id: int) -> bool:
@@ -106,7 +114,7 @@ static func enter_visited_room(room_id: int) -> bool:
 	return _enter_map_room(room_id, int(destination["room_type"]), false)
 
 
-static func _enter_map_room(room_id: int, destination_type: int, reveal: bool) -> bool:
+static func _enter_map_room(room_id: int, destination_type: int, reveal: bool, card_name: String = "") -> bool:
 	if not active or chapter_map == null or not _can_open_doors() or reward_complete:
 		return false
 	var destination: Dictionary = chapter_map.room_data(room_id)
@@ -123,6 +131,9 @@ static func _enter_map_room(room_id: int, destination_type: int, reveal: bool) -
 	previous_room_id = old_room_id
 	_load_current_room()
 	_record_current_room()
+	if reveal and route_log != null:
+		var hp_max: float = ProfileScript.shared().max_hp(_balance) if boss_room else -1.0
+		route_log.record(room_id, room_type, boss_room, card_name, player_hp if boss_room else -1.0, hp_max)
 	return true
 
 
@@ -276,6 +287,9 @@ static func finish_battle(victory: bool, remaining_player_hp: float = -1.0) -> v
 	if not active:
 		return
 	if not victory:
+		if route_log != null and chapter_map != null:
+			last_summary = route_log.snapshot("defeat", chapter_map.current_room_id)
+		defeat_summary_pending = true
 		var balance: BalanceScript = _balance
 		var next_defeat_count: int = defeats + 1
 		start(balance, false)
@@ -303,6 +317,8 @@ static func finish_battle(victory: bool, remaining_player_hp: float = -1.0) -> v
 	elif enemies_remaining > 0:
 		notice = "Inimigo derrotado."
 	ensure_not_stuck()
+	if boss_defeated and route_log != null and chapter_map != null:
+		last_summary = route_log.snapshot("victory", chapter_map.current_room_id)
 
 
 static func register_defeat() -> void:
