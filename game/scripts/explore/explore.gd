@@ -116,7 +116,7 @@ func _input(event: InputEvent) -> void:
 		return
 	if event.is_action_released("attack"):
 		_door_gesture.attack_released()
-	elif event.is_action_pressed("attack") and _door_gesture.attack_pressed():
+	elif event.is_action_pressed("attack", false) and not AttackGuard.is_blocked() and _door_gesture.attack_pressed():
 		_door_skip_triggered = true
 
 
@@ -127,9 +127,9 @@ func _physics_process(delta: float) -> void:
 	if is_instance_valid(_door_panel) or is_instance_valid(_shop_panel) or is_instance_valid(_map_panel):
 		return
 	if is_instance_valid(_door_gesture) and _door_gesture.is_active():
-		if not Input.is_action_pressed("attack"):
+		if not AttackGuard.is_pressed():
 			_door_gesture.attack_released()
-		if Input.is_action_just_pressed("attack") and Input.is_action_pressed("attack"):
+		if AttackGuard.just_pressed() and AttackGuard.is_pressed():
 			if _door_gesture.attack_pressed():
 				return
 		return
@@ -143,7 +143,7 @@ func _physics_process(delta: float) -> void:
 	if _move_enemies(delta, grace_active):
 		return
 	_recover_puddle()
-	if Input.is_action_just_pressed("attack"):
+	if AttackGuard.just_pressed():
 		_interact()
 	_update_hud()
 

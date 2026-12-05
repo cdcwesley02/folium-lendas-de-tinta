@@ -17,7 +17,6 @@ var _pedestal: ColorRect
 var _panel_overlay: ColorRect
 var _status: Label
 var _move_speed: float = 180.0
-var _suppress_attack_reopen: bool = false
 
 
 static func is_near_pedestal(player_rect: Rect2, pedestal_rect: Rect2, radius: float = 88.0) -> bool:
@@ -72,31 +71,14 @@ func _physics_process(delta: float) -> void:
 	var direction: Vector2 = movement_direction(move_direction, ui_direction)
 	if direction != Vector2.ZERO:
 		_player.position = clamp_to_floor(_player.position + direction * _move_speed * delta, _floor_rect, _player.size)
-	if should_interact(Input.is_action_just_pressed("attack"), _suppress_attack_reopen):
+	if should_interact(AttackGuard.just_pressed(), AttackGuard.is_blocked()):
 		if is_near_pedestal(_player.get_rect(), _pedestal.get_rect()):
 			_open_pedestal_panel()
 		else:
 			_status.text = "Chegue perto do Pedestal para escolher um livro."
 
 
-func _input(event: InputEvent) -> void:
-	if event.is_action_released("attack"):
-		_suppress_attack_reopen = false
-	elif event.is_action_pressed("attack") and _is_panel_open():
-		_suppress_attack_reopen = true
-
-
 func _unhandled_input(event: InputEvent) -> void:
-	if event.is_action_pressed("attack") and _panel_overlay != null and _panel_overlay.visible:
-		var viewport: Viewport = get_viewport()
-		if viewport != null:
-			viewport.set_input_as_handled()
-		var focused: Control = viewport.gui_get_focus_owner() if viewport != null else null
-		if focused is Button:
-			(focused as Button).emit_signal("pressed")
-		else:
-			_panel_overlay.get_node("PanelContainer/VBoxContainer/BookCurupira").grab_focus()
-		return
 	if not event.is_action_pressed("ui_cancel"):
 		return
 	get_viewport().set_input_as_handled()

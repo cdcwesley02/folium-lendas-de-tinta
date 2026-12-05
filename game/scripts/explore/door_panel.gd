@@ -146,6 +146,7 @@ func _input(event: InputEvent) -> void:
 		return
 	if event.is_action_pressed("ui_accept") or event.is_action_pressed("attack"):
 		if _focused_index >= 0:
+			AttackGuard.consume_event(event)
 			_confirm_selection()
 		get_viewport().set_input_as_handled()
 

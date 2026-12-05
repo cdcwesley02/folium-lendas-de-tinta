@@ -211,10 +211,10 @@ func _physics_process(delta: float) -> void:
 		if _victory_animation_active or is_instance_valid(_level_up_panel):
 			return
 		if _awaiting_attack_release:
-			if not Input.is_action_pressed("attack"):
+			if not AttackGuard.is_pressed():
 				_awaiting_attack_release = false
 			return
-		if Input.is_action_just_pressed("attack"):
+		if AttackGuard.just_pressed():
 			var explore_battle: bool = return_scene_path == EXPLORE_SCENE
 			if explore_battle:
 				ExploreRunScript.finish_battle(_enemy_state.hp <= 0.0, _player_state.hp)

@@ -79,3 +79,8 @@ Roteiro em [playtest-etapa4.md](playtest-etapa4.md): abertura, apresentacao de D
 - [ ] Apertar K várias vezes durante a subida, na chegada e durante o golpe não corta o combo atual; o próximo só sobe com um novo toque em K depois do fim.
 - [ ] Combo quebrado ou atordoamento não trava a fila; carta única (J) continua como antes.
 - Notas:
+
+## J e A confirmam nos menus (T-048) — roteiro em [playtest-confirmacao-j.md](playtest-confirmacao-j.md)
+- [ ] J/A confirmam uma vez no menu principal, Montar deck, Caderno, resumo, subida de nível, loja, grade de portas e Pedestal; Enter continua funcionando.
+- [ ] Nenhum toque confirma duas vezes, reabre painel ou ataca por trás; segurar J não repete.
+- Notas:

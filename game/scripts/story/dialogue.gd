@@ -107,11 +107,3 @@ func _finish() -> void:
 	get_tree().change_scene_to_file(_next_scene)
 
 
-func _input(event: InputEvent) -> void:
-	if event is InputEventKey and event.echo:
-		return
-	if event.is_action_pressed("attack"):
-		var viewport: Viewport = get_viewport()
-		if viewport != null:
-			viewport.set_input_as_handled()
-		_advance()

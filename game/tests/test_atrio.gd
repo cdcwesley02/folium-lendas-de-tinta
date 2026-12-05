@@ -7,6 +7,7 @@ const BookEntryScript = preload("res://scripts/rules/book_entry.gd")
 const ExploreRunScript = preload("res://scripts/explore/explore_run.gd")
 const MainMenuScript = preload("res://scripts/ui/main_menu.gd")
 const SummaryScript = preload("res://scripts/explore/summary.gd")
+const AttackGuardScript = preload("res://scripts/rules/attack_guard.gd")
 const ProfileScript = preload("res://scripts/rules/profile.gd")
 const ChapterMapScript = preload("res://scripts/rules/chapter_map.gd")
 
@@ -139,31 +140,19 @@ func test_pedestal_panel_has_exactly_one_book_option() -> void:
 
 
 func test_attack_closing_panel_waits_for_release_before_reopening() -> void:
-	var atrio: Control = Control.new()
-	atrio.set_script(AtrioScript)
-	var panel: ColorRect = ColorRect.new()
-	panel.show()
-	atrio.set("_panel_overlay", panel)
-	var pressed: InputEventAction = InputEventAction.new()
-	pressed.action = &"attack"
-	pressed.pressed = true
-	atrio.call("_input", pressed)
-	panel.hide()
+	var guard: AttackGuardScript.GuardState = AttackGuardScript.GuardState.new()
+	guard.observe(true, false, true)
+	guard.observe(false, true, true)
 	_runner.assert_true(
-		not AtrioScript.should_interact(true, bool(atrio.get("_suppress_attack_reopen"))),
+		not AtrioScript.should_interact(true, guard.is_blocked()),
 		"Mesmo toque usado para cancelar não reabre o painel"
 	)
-	var released: InputEventAction = InputEventAction.new()
-	released.action = &"attack"
-	released.pressed = false
-	atrio.call("_input", released)
-	_runner.assert_true(not bool(atrio.get("_suppress_attack_reopen")), "Soltar J/A libera nova interação")
+	guard.after_physics_frame(guard.pending_release_generation())
+	_runner.assert_true(not guard.is_blocked(), "Soltar J/A libera nova interação")
 	_runner.assert_true(
-		AtrioScript.should_interact(true, bool(atrio.get("_suppress_attack_reopen"))),
+		AtrioScript.should_interact(true, guard.is_blocked()),
 		"Um novo toque abre o painel normalmente"
 	)
-	panel.free()
-	atrio.free()
 
 
 func _assert_atrio_restart() -> void:

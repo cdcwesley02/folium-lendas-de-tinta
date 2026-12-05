@@ -36,8 +36,8 @@ func step(
 		delta,
 		can_play,
 		Input.is_action_just_pressed("store_card"),
-		Input.is_action_pressed("attack"),
-		Input.is_action_just_pressed("attack"),
+		AttackGuard.is_pressed(),
+		AttackGuard.just_pressed(),
 		combo_released
 	)
 

@@ -45,6 +45,7 @@ game/
 - `scenes/atrio/atrio.tscn` é a sala de teste entre o menu principal e o fluxo atual de diálogo e exploração.
 
 - `scripts/rules/combo_execution.gd` deriva se um combo do jogador ainda ocupa a fila a partir do voo, permanência e animação do golpe.
+- `scripts/rules/attack_guard.gd` autoload coordena a confirmação de J/A pela interface e bloqueia a leitura do mesmo toque no jogo até a soltura.
 ## Testes
 - Cada arquivo `tests/test_x.gd` estende `RefCounted` e tem funções `test_*()` que retornam nada e usam os helpers do runner: `assert_eq(a, b, msg)`, `assert_true(cond, msg)`.
 - O runner acha sozinho todos os `test_*.gd` em `res://tests/`.
