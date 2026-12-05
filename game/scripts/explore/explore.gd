@@ -322,9 +322,12 @@ func _build_doors() -> void:
 			var label: String = "Sala %d" % neighbor_id
 			if visited:
 				label += "\n%s" % _room_type_name(neighbor)
-			if not _can_open_doors():
+			var block_reason: String = ExploreRunScript.door_block_reason(neighbor_id)
+			if not block_reason.is_empty():
+				label += "\nBLOQUEADA"
+			elif not _can_open_doors():
 				label += "\nTRANCADA"
-			var color: Color = Color("#3b4652") if not _can_open_doors() else Color("#428563") if visited else Color("#565a62")
+			var color: Color = Color("#79494f") if not block_reason.is_empty() else Color("#3b4652") if not _can_open_doors() else Color("#428563") if visited else Color("#565a62")
 			var marker: ColorRect = _make_marker(label, Vector2(124.0, 66.0), color)
 			marker.position = _door_position(direction, marker.size, slot, ids.size())
 			marker.name = "DoorToRoom%d" % neighbor_id
@@ -468,6 +471,8 @@ func _recover_puddle() -> void:
 
 
 func _interact() -> void:
+	if _show_nearby_blocked_door_reason():
+		return
 	var nearest_door_id: int = -1
 	var nearest_distance: float = INF
 	for target_id: int in _door_markers:
@@ -521,6 +526,25 @@ func _interact() -> void:
 	_update_hud()
 
 
+func _show_nearby_blocked_door_reason() -> bool:
+	var nearest_door_id: int = -1
+	var nearest_distance: float = INF
+	for target_id: int in _door_markers:
+		var marker: ColorRect = _door_markers[target_id]
+		var distance: float = _player.get_global_rect().get_center().distance_to(marker.get_global_rect().get_center())
+		if distance <= 88.0 and distance < nearest_distance:
+			nearest_door_id = int(target_id)
+			nearest_distance = distance
+	if nearest_door_id < 0:
+		return false
+	var reason: String = ExploreRunScript.door_block_reason(nearest_door_id)
+	if reason.is_empty():
+		return false
+	ExploreRunScript.notice = reason
+	_update_hud()
+	return true
+
+
 func _near_marker(marker: Control, radius: float) -> bool:
 	return _player.get_global_rect().get_center().distance_to(marker.get_global_rect().get_center()) <= radius
 
@@ -547,6 +571,11 @@ func _open_battle() -> void:
 
 
 func _open_door_panel(target_room_id: int) -> void:
+	var block_reason: String = ExploreRunScript.door_block_reason(target_room_id)
+	if not block_reason.is_empty():
+		ExploreRunScript.notice = block_reason
+		_update_hud()
+		return
 	_selected_map_room_id = target_room_id
 	var panel: DoorPanel = DoorPanelScene.instantiate() as DoorPanel
 	var target: Dictionary = _chapter_map.room_data(target_room_id)
@@ -681,6 +710,16 @@ func _unhandled_input(event: InputEvent) -> void:
 		if ExploreRunScript.active and not ExploreRunScript.defeat_summary_pending:
 			get_viewport().set_input_as_handled()
 			_open_pause_panel()
+	if event.is_action_pressed("ui_accept", false):
+		if is_instance_valid(_shop_panel) or is_instance_valid(_door_panel) or is_instance_valid(_map_panel) or is_instance_valid(_pause_panel):
+			return
+		if is_instance_valid(_door_gesture) and _door_gesture.is_active():
+			return
+		if _show_nearby_blocked_door_reason():
+			var viewport: Viewport = get_viewport()
+			if viewport != null:
+				viewport.set_input_as_handled()
+			return
 
 
 func _open_pause_panel() -> void:

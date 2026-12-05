@@ -130,7 +130,14 @@ func test_battle_room_drops_one_door_after_last_common_enemy_only() -> void:
 	ExploreRunScript.finish_battle(true, 80.0)
 	_runner.assert_eq(ExploreRunScript.door_hand.size(), hand_size + 1, "Último inimigo comum concede uma carta de porta")
 
+	for room_id: int in [4, 6, 7]:
+		var room: Dictionary = ExploreRunScript.chapter_map.rooms[room_id]
+		room["cleared"] = true
+		ExploreRunScript.chapter_map.rooms[room_id] = room
 	for room_id: int in [2, 3, 5, 8]:
+		var current_room: Dictionary = ExploreRunScript.chapter_map.rooms[ExploreRunScript.chapter_map.current_room_id]
+		current_room["cleared"] = true
+		ExploreRunScript.chapter_map.rooms[ExploreRunScript.chapter_map.current_room_id] = current_room
 		var cards: Array[DoorCardScript] = ExploreRunScript.door_hand.cards()
 		if cards.is_empty():
 			ExploreRunScript.door_hand.add(DoorCardScript.new(DoorCardScript.RoomType.BATTLE))

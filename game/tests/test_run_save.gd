@@ -47,6 +47,24 @@ func test_run_save_round_trip_and_rejects_unknown_versions() -> void:
 	malformed["route_entries"] = {}
 	_runner.assert_true(not RunSaveScript.validate(malformed), "Objeto em vez de array de rotas e recusado")
 	malformed = RunSaveScript.make_block(source)
+	malformed["legacy_open_parts"] = ["Memoria", "Destino"]
+	_runner.assert_true(RunSaveScript.validate(malformed), "Lista valida de partes legadas e aceita")
+	malformed["legacy_open_parts"] = ["Parte Desconhecida"]
+	_runner.assert_true(not RunSaveScript.validate(malformed), "Parte legada desconhecida e recusada")
+	malformed["legacy_open_parts"] = ["Memoria", "Memoria"]
+	_runner.assert_true(not RunSaveScript.validate(malformed), "Parte legada duplicada e recusada")
+	malformed["legacy_open_parts"] = "Memoria"
+	_runner.assert_true(not RunSaveScript.validate(malformed), "Campo legado fora de lista e recusado")
+	var profile_for_legacy: ProfileScript = ProfileScript.new_default(BalanceScript.new())
+	profile_for_legacy.ink_wallet = 23
+	var legacy_profile_data: Dictionary = profile_for_legacy.to_dict()
+	malformed = RunSaveScript.make_block(source)
+	malformed["legacy_open_parts"] = ["Parte Desconhecida"]
+	legacy_profile_data["book_run"] = malformed
+	var invalid_legacy_profile: ProfileScript = ProfileScript.from_dict(legacy_profile_data)
+	_runner.assert_true(invalid_legacy_profile != null and invalid_legacy_profile.book_run.is_empty(), "Parte legada invalida descarta so book_run")
+	_runner.assert_eq(invalid_legacy_profile.ink_wallet, 23, "Parte legada invalida preserva perfil permanente")
+	malformed = RunSaveScript.make_block(source)
 	malformed.erase("run_cards")
 	_runner.assert_true(not RunSaveScript.validate(malformed), "Campo obrigatorio ausente e recusado")
 	malformed = RunSaveScript.make_block(source)

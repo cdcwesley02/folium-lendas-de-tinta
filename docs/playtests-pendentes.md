@@ -90,3 +90,9 @@ Roteiro em [playtest-etapa4.md](playtest-etapa4.md): abertura, apresentacao de D
 - [ ] Derrota em Memória volta à sala 3 com a Origem intacta; XP/nível voltam; baú aberto não paga de novo; carta de baú não se perde nem duplica.
 - [ ] Poça de Tinta recuperável na sala da derrota, sem débito duplicado; começar do zero pede confirmação.
 - Notas:
+
+## Acesso às partes (T-050) — roteiro em [playtest-acesso-partes.md](playtest-acesso-partes.md)
+- [ ] Com só uma de Memória/Caminho restaurada, as portas para o Destino (3→5, 4→5, 6→8, 7→8) mostram o que falta sem abrir a grade, gastar carta ou mover; com as duas, abrem. Nas duas ordens.
+- [ ] Retorno pelas salas visitadas nunca bloqueia; mão vazia numa sala de Loja sempre tem caminho.
+- [ ] Save do T-049 em Destino segue jogável; livro novo não herda.
+- Notas:

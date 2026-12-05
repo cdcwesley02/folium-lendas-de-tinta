@@ -12,9 +12,11 @@ const FighterScript = preload("res://scripts/rules/battle_fighter.gd")
 const EnemyAIScript = preload("res://scripts/battle/enemy_ai.gd")
 const SummaryScript = preload("res://scripts/explore/summary.gd")
 const ExploreScene: PackedScene = preload("res://scenes/explore/explore.tscn")
+const DoorGestureScript = preload("res://scripts/explore/door_gesture.gd")
 const ChapterMapScript = preload("res://scripts/rules/chapter_map.gd")
 const ProfileScript = preload("res://scripts/rules/profile.gd")
 const RunSaveScript = preload("res://scripts/rules/run_save.gd")
+const BookProgressScript = preload("res://scripts/rules/book_progress.gd")
 const ShopScript = preload("res://scripts/rules/shop.gd")
 const EXPLORE_SCENE_PATH: String = "res://scenes/explore/explore.tscn"
 const MAIN_MENU_SCENE_PATH: String = "res://scenes/menu/main_menu.tscn"
@@ -67,6 +69,7 @@ func _copy_to_memory_profile(source: ProfileScript) -> MemoryProfile:
 func test_fixed_map_path_to_boss_is_five_doors_and_finishes_the_chapter() -> void:
 	ExploreRunScript.start(BalanceScript.new())
 	_complete_battle_room(80.0)
+	_restore_rooms_for_route_test([4, 6, 7])
 	var path: Array[int] = [2, 3, 5, 8, 9]
 	var route_index: int = 1
 	for room_id: int in path:
@@ -121,6 +124,109 @@ func test_shop_room_is_safe_grants_exit_card_and_can_close_without_buying() -> v
 	_runner.assert_eq(ExploreRunScript.door_hand.size(), hand_before, "Entrada consome a porta e concede uma nova")
 	_runner.assert_true(ExploreRunScript.complete_shop(), "Pode sair sem comprar")
 	_runner.assert_true(ExploreRunScript.room_complete, "Sair da loja abre a porta de saida")
+
+
+func test_empty_hand_at_shop_with_only_locked_dark_doors_gets_emergency_card() -> void:
+	var balance: BalanceScript = BalanceScript.new()
+	ExploreRunScript.start(balance)
+	_complete_battle_room(80.0)
+	_runner.assert_true(_enter_map_room_by_id(2, DoorCardScript.RoomType.SHOP), "Entra na Loja da sala 2")
+	for card: DoorCardScript in ExploreRunScript.door_hand.cards():
+		ExploreRunScript.door_hand.remove(card)
+	_runner.assert_true(ExploreRunScript.door_hand.is_empty(), "Reprodução deixa a mão vazia")
+	_runner.assert_true(ExploreRunScript.complete_shop(), "Conclui a Loja sem recompensa de carta")
+	_runner.assert_eq(ExploreRunScript.door_block_reason(3), "", "Memória já está aberta após restaurar Origem")
+	_runner.assert_eq(ExploreRunScript.door_block_reason(4), "", "Caminho já está aberta após restaurar Origem")
+	_runner.assert_eq(ExploreRunScript.door_hand.size(), 1, "Proteção concede carta para as portas escuras que exigem carta")
+	_runner.assert_true(not ExploreRunScript.ensure_not_stuck(), "A carta de emergência é concedida uma vez por sala")
+
+
+func test_blocked_destination_rejects_without_side_effects_and_open_part_return_works() -> void:
+	var balance: BalanceScript = BalanceScript.new()
+	ExploreRunScript.start(balance)
+	_complete_battle_room(80.0)
+	_runner.assert_true(_enter_map_room_by_id(2, DoorCardScript.RoomType.SHOP), "Entra na Loja da sala 2 de Origem")
+	_runner.assert_true(ExploreRunScript.complete_shop(), "Conclui a Loja de Origem")
+	_runner.assert_true(_enter_map_room_by_id(3, DoorCardScript.RoomType.BATTLE), "Origem restaurada permite entrar na Memória")
+	_complete_battle_room(80.0)
+	var cards_before: Array[Dictionary] = ExploreRunScript.door_hand.to_array()
+	var rooms_before: Dictionary = ExploreRunScript.chapter_map.rooms.duplicate(true)
+	var route_before: Array[Dictionary] = ExploreRunScript.route_log.entries.duplicate(true)
+	var checkpoint_before: Dictionary = ExploreRunScript.checkpoint.duplicate(true)
+	var chest_before: Array[Dictionary] = ExploreRunScript.chest_cards.duplicate(true)
+	var room_before: int = ExploreRunScript.chapter_map.current_room_id
+	var counts_before: Array[int] = [ExploreRunScript.run_xp, ExploreRunScript.run_ink, ExploreRunScript.run_dp, ExploreRunScript.run_cards.size()]
+	var explore_ui: Control = ExploreScene.instantiate() as Control
+	explore_ui.set("_world", explore_ui.get_node("World"))
+	explore_ui.set("_status", explore_ui.get_node("Status"))
+	explore_ui.set("_notice", explore_ui.get_node("Notice"))
+	explore_ui.set("_chapter_map", ExploreRunScript.chapter_map)
+	explore_ui.set("_floor_rect", Rect2(Vector2(40.0, 104.0), Vector2(1000.0, 600.0)))
+	var door_gesture: Control = DoorGestureScript.new()
+	explore_ui.add_child(door_gesture)
+	explore_ui.set("_door_gesture", door_gesture)
+	explore_ui.set("_enemy_markers", {})
+	explore_ui.set("_door_markers", {})
+	explore_ui.set("_world_objects", [])
+	var door_markers: Dictionary = explore_ui.get("_door_markers")
+	explore_ui.call("_build_doors")
+	door_markers = explore_ui.get("_door_markers")
+	var blocked_marker: ColorRect = door_markers[5]
+	var marker_label: Label = blocked_marker.get_child(0) as Label
+	_runner.assert_true(marker_label.text.contains("BLOQUEADA"), "UI rotula Destino fechado como BLOQUEADA")
+	_runner.assert_true(blocked_marker.color != Color("#565a62"), "Porta bloqueada usa cor distinta")
+	var player_marker: ColorRect = explore_ui.get("_player") as ColorRect
+	if player_marker == null:
+		player_marker = ColorRect.new()
+		player_marker.size = Vector2(30.0, 36.0)
+		(explore_ui.get("_world") as Control).add_child(player_marker)
+		explore_ui.set("_player", player_marker)
+	player_marker.position = blocked_marker.position + (blocked_marker.size - player_marker.size) * 0.5
+	explore_ui.call("_interact")
+	_runner.assert_eq(ExploreRunScript.notice, "Destino ainda fechado. Falta restaurar: Memória e Caminho.", "UI mostra o requisito faltante")
+	_runner.assert_true(explore_ui.get("_door_panel") == null, "Interagir não abre a grade de cartas")
+	_runner.assert_true(not (explore_ui.get("_door_gesture") as Object).call("is_active"), "Interagir não dispara gesto de porta")
+	ExploreRunScript.notice = ""
+	var enter_event: InputEventAction = InputEventAction.new()
+	enter_event.action = "ui_accept"
+	enter_event.pressed = true
+	explore_ui.call("_unhandled_input", enter_event)
+	_runner.assert_eq(ExploreRunScript.notice, "Destino ainda fechado. Falta restaurar: Memória e Caminho.", "Enter também mostra o requisito da porta bloqueada")
+	_runner.assert_true(explore_ui.get("_door_panel") == null, "Enter não abre a grade de cartas")
+	_runner.assert_true(not (explore_ui.get("_door_gesture") as Object).call("is_active"), "Enter não dispara gesto de porta")
+	explore_ui.free()
+	_runner.assert_true(not ExploreRunScript.enter_revealed_room(5, DoorCardScript.RoomType.BATTLE), "Destino fechado rejeita abertura no domínio")
+	_runner.assert_eq(ExploreRunScript.door_hand.to_array(), cards_before, "Bloqueio não gasta cartas")
+	_runner.assert_eq(ExploreRunScript.chapter_map.rooms, rooms_before, "Bloqueio não revela nem altera salas")
+	_runner.assert_eq(ExploreRunScript.route_log.entries, route_before, "Bloqueio não registra rota")
+	_runner.assert_eq(ExploreRunScript.checkpoint, checkpoint_before, "Bloqueio não muda checkpoint")
+	_runner.assert_eq(ExploreRunScript.chest_cards, chest_before, "Bloqueio não altera origem de carta de baú")
+	_runner.assert_eq(ExploreRunScript.chapter_map.current_room_id, room_before, "Bloqueio não move o jogador")
+	_runner.assert_eq([ExploreRunScript.run_xp, ExploreRunScript.run_ink, ExploreRunScript.run_dp, ExploreRunScript.run_cards.size()], counts_before, "Bloqueio não muda contadores")
+	_runner.assert_true(ExploreRunScript.enter_revealed_room(6, DoorCardScript.RoomType.BATTLE), "Sala 6 interna à Memória pode ser aberta")
+	_complete_battle_room(80.0)
+	_runner.assert_true(ExploreRunScript.enter_visited_room(3), "Retorno 6→3 dentro da parte aberta funciona")
+
+
+func test_blocked_dark_doors_do_not_trigger_useless_emergency_card() -> void:
+	ExploreRunScript.start(BalanceScript.new())
+	for room_id: int in [1, 2, 3, 4, 6, 7]:
+		var room: Dictionary = ExploreRunScript.chapter_map.rooms[room_id]
+		room["state"] = ChapterMapScript.State.VISITED
+		room["room_type"] = DoorCardScript.RoomType.BATTLE
+		room["cleared"] = room_id == 1 or room_id == 2 or room_id == 3 or room_id == 6
+		ExploreRunScript.chapter_map.rooms[room_id] = room
+	ExploreRunScript.chapter_map.current_room_id = 6
+	ExploreRunScript.room_number = 6
+	ExploreRunScript.room_type = DoorCardScript.RoomType.BATTLE
+	ExploreRunScript.room_complete = true
+	ExploreRunScript.enemy_total = 0
+	for card: DoorCardScript in ExploreRunScript.door_hand.cards():
+		ExploreRunScript.door_hand.remove(card)
+	_runner.assert_true(ExploreRunScript.door_block_reason(8) != "", "Porta escura 6→8 está bloqueada até restaurar Caminho")
+	_runner.assert_true(ExploreRunScript.enter_visited_room(3), "Retorno 6→3 segue permitido")
+	_runner.assert_true(not ExploreRunScript.ensure_not_stuck(), "Portas escuras bloqueadas não contam como saída para carta inútil")
+	_runner.assert_true(ExploreRunScript.door_hand.is_empty(), "Bloqueio de Destino não concede carta que não pode ser usada")
 
 
 func test_treasure_drops_exit_card_and_cancel_keeps_card() -> void:
@@ -230,6 +336,7 @@ func test_defeat_resets_health_reward_and_run_but_keeps_defeat_count() -> void:
 func test_boss_defeat_restarts_map_with_full_health() -> void:
 	ExploreRunScript.start(BalanceScript.new())
 	_complete_battle_room(80.0)
+	_restore_rooms_for_route_test([4, 6, 7])
 	for step: Array in [[2, DoorCardScript.RoomType.BATTLE], [3, DoorCardScript.RoomType.BATTLE], [5, DoorCardScript.RoomType.BATTLE], [8, DoorCardScript.RoomType.BATTLE], [9, DoorCardScript.RoomType.BATTLE]]:
 		_runner.assert_true(_enter_map_room_by_id(int(step[0]), int(step[1])), "Avanca ate sala %d" % int(step[0]))
 		if int(step[0]) < 9:
@@ -269,6 +376,7 @@ func test_defeat_resets_map_and_preserves_profile_progress_and_puddle_room_id() 
 	ProfileScript._shared_instance = profile
 	ExploreRunScript.start(balance)
 	_complete_battle_room(80.0)
+	_restore_rooms_for_route_test([4, 6, 7])
 	_enter_map_room_by_id(2, DoorCardScript.RoomType.BATTLE)
 	_complete_battle_room(80.0)
 	_enter_map_room_by_id(3, DoorCardScript.RoomType.BATTLE)
@@ -367,6 +475,7 @@ func test_boss_victory_summary_uses_chapter_completion_title() -> void:
 func test_route_history_is_room_list_and_records_visited_branch_order() -> void:
 	ExploreRunScript.start(BalanceScript.new())
 	_complete_battle_room(80.0)
+	_restore_rooms_for_route_test([3, 6, 7])
 	_runner.assert_true(_enter_map_room_by_id(2, DoorCardScript.RoomType.TREASURE), "Revela sala 2")
 	ExploreRunScript.complete_treasure()
 	_runner.assert_true(_enter_map_room_by_id(4, DoorCardScript.RoomType.REST), "Escolhe ramificacao da sala 4")
@@ -449,6 +558,47 @@ func test_continue_saves_and_restores_current_room_and_checkpoint_from_temp_file
 	ProfileScript._shared_instance = _memory_profile
 
 
+func test_legacy_destination_save_continues_and_legacy_access_does_not_leak_to_new_run() -> void:
+	var balance: BalanceScript = BalanceScript.new()
+	var profile: MemoryProfile = _new_memory_profile(balance)
+	profile.xp = 135
+	profile.ink_wallet = 47
+	profile.chapter1_done = true
+	ProfileScript._shared_instance = profile
+	ExploreRunScript.start(balance)
+	var map: ChapterMapScript = ExploreRunScript.chapter_map
+	map.rooms[5]["state"] = ChapterMapScript.State.VISITED
+	map.rooms[5]["room_type"] = DoorCardScript.RoomType.BATTLE
+	map.current_room_id = 5
+	ExploreRunScript.room_number = 5
+	ExploreRunScript.room_type = DoorCardScript.RoomType.BATTLE
+	ExploreRunScript.room_complete = false
+	ExploreRunScript.enemy_total = 1
+	ExploreRunScript.enemies_remaining = 1
+	var saved_hand: Array[Dictionary] = ExploreRunScript.door_hand.to_array()
+	var saved_checkpoint: Dictionary = ExploreRunScript.checkpoint.duplicate(true)
+	_runner.assert_eq(ExploreRunScript.save_book_run(), OK, "Save de tentativa legado e gravado")
+	_runner.assert_eq(profile.book_run.get("legacy_open_parts"), [], "Save novo grava a lista de compatibilidade vazia")
+	profile.book_run.erase("legacy_open_parts")
+	_runner.assert_true(ExploreRunScript.restore_book_run(balance), "T-049 sem campo novo continua carregando")
+	_runner.assert_eq(ExploreRunScript.chapter_map.current_room_id, 5, "Continua retoma a sala de Destino")
+	_runner.assert_eq(ExploreRunScript.door_hand.to_array(), saved_hand, "Continua preserva a mão")
+	_runner.assert_eq(ExploreRunScript.checkpoint, saved_checkpoint, "Continua preserva checkpoint")
+	_runner.assert_eq(profile.xp, 135, "Continua preserva XP permanente")
+	_runner.assert_eq(profile.ink_wallet, 47, "Continua preserva carteira permanente")
+	_runner.assert_true(ExploreRunScript.legacy_open_parts.has("Destino"), "Parte visitada herdada mantém acesso nesta tentativa")
+	_runner.assert_true(profile.book_run.get("legacy_open_parts", []).has("Destino"), "Campo legado passa a constar no slot")
+	ExploreRunScript.begin_battle(0)
+	ExploreRunScript.register_defeat()
+	ExploreRunScript.finish_battle(false, 0.0)
+	_runner.assert_eq(ExploreRunScript.chapter_map.current_room_id, 1, "Derrota mantém o rollback do T-049")
+	_runner.assert_true(ExploreRunScript.legacy_open_parts.has("Destino"), "Derrota preserva compatibilidade na tentativa")
+	ExploreRunScript.start(balance)
+	_runner.assert_true(ExploreRunScript.legacy_open_parts.is_empty(), "Livro novo limpa partes legadas")
+	_runner.assert_true(not BookProgressScript.is_part_open("Destino", ExploreRunScript.chapter_map, ExploreRunScript.part_map, ExploreRunScript.legacy_open_parts), "chapter1_done não abre Destino em livro novo")
+	ProfileScript._shared_instance = _memory_profile
+
+
 func test_defeat_returns_to_part_checkpoint_and_reverts_xp_together() -> void:
 	var balance: BalanceScript = BalanceScript.new()
 	var profile: MemoryProfile = _new_memory_profile(balance)
@@ -492,6 +642,7 @@ func test_alternate_part_entry_does_not_reveal_canonical_room_on_live_map() -> v
 	var balance: BalanceScript = BalanceScript.new()
 	ExploreRunScript.start(balance)
 	_complete_battle_room(80.0)
+	_restore_rooms_for_route_test([4, 7])
 	_enter_map_room_by_id(2, DoorCardScript.RoomType.BATTLE)
 	_complete_battle_room(80.0)
 	_enter_map_room_by_id(3, DoorCardScript.RoomType.BATTLE)
@@ -643,6 +794,13 @@ func test_unique_last_enemy_drop_does_not_return_after_checkpoint_retry() -> voi
 func _remove_run_save_test_file() -> void:
 	if FileAccess.file_exists(RUN_SAVE_TEST_PATH):
 		DirAccess.remove_absolute(ProjectSettings.globalize_path(RUN_SAVE_TEST_PATH))
+
+
+func _restore_rooms_for_route_test(room_ids: Array[int]) -> void:
+	for room_id: int in room_ids:
+		var room: Dictionary = ExploreRunScript.chapter_map.rooms[room_id]
+		room["cleared"] = true
+		ExploreRunScript.chapter_map.rooms[room_id] = room
 
 func _complete_battle_room(hp_after_battle: float) -> void:
 	for enemy_id: int in range(ExploreRunScript.enemy_total):

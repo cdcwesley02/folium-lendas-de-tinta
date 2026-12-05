@@ -2,6 +2,7 @@ class_name RunSave
 extends RefCounted
 
 const VERSION: int = 1
+const BookProgressScript = preload("res://scripts/rules/book_progress.gd")
 
 
 static func make_block(state: Dictionary) -> Dictionary:
@@ -22,6 +23,14 @@ static func validate(value: Variant) -> bool:
 		return false
 	if not value["unique_collected"] is Array or not value["chest_cards"] is Array:
 		return false
+	if value.has("legacy_open_parts"):
+		if not value["legacy_open_parts"] is Array:
+			return false
+		var seen_legacy_parts: Dictionary = {}
+		for part_id: Variant in value["legacy_open_parts"]:
+			if not part_id is String or not BookProgressScript.KNOWN_PARTS.has(part_id) or seen_legacy_parts.has(part_id):
+				return false
+			seen_legacy_parts[part_id] = true
 	if not value["checkpoint"] is Dictionary or not value["route_history"] is Array or not value["route_entries"] is Array or not value["shop_by_room"] is Dictionary:
 		return false
 	for key: String in ["run_xp", "run_ink", "run_dp", "defeats"]:

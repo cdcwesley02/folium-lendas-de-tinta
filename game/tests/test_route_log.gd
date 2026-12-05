@@ -83,9 +83,16 @@ func test_distinct_paths_and_boss_victory_snapshot() -> void:
 	_runner.assert_eq(ExploreRunScript.route_log.entries[0]["card_name"], "", "Sala inicial não usa carta")
 
 func _route(room_ids: Array[int]) -> void:
+	for room_id: int in [3, 4, 6, 7]:
+		var room: Dictionary = ExploreRunScript.chapter_map.rooms[room_id]
+		room["cleared"] = true
+		ExploreRunScript.chapter_map.rooms[room_id] = room
 	ExploreRunScript.room_complete = true
 	ExploreRunScript.enemy_total = 0
 	for room_id: int in room_ids:
+		var current_room: Dictionary = ExploreRunScript.chapter_map.rooms[ExploreRunScript.chapter_map.current_room_id]
+		current_room["cleared"] = true
+		ExploreRunScript.chapter_map.rooms[ExploreRunScript.chapter_map.current_room_id] = current_room
 		var room: Dictionary = ExploreRunScript.chapter_map.room_data(room_id)
 		var room_type: int = DoorCardScript.RoomType.BATTLE if bool(room["is_boss"]) else DoorCardScript.RoomType.TREASURE
 		var card_name: String = "Batalha" if room_type == DoorCardScript.RoomType.BATTLE else "Tesouro"

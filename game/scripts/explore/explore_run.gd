@@ -14,6 +14,7 @@ const RouteLogScript = preload("res://scripts/rules/route_log.gd")
 const PartMapScript = preload("res://scripts/rules/part_map.gd")
 const RunCheckpointScript = preload("res://scripts/rules/run_checkpoint.gd")
 const RunSaveScript = preload("res://scripts/rules/run_save.gd")
+const BookProgressScript = preload("res://scripts/rules/book_progress.gd")
 
 static var active: bool = false
 static var room_number: int = 1
@@ -60,6 +61,7 @@ static var checkpoint: Dictionary = {}
 static var unique_collected: Array[String] = []
 static var chest_cards: Array[Dictionary] = []
 static var _pending_defeat: Dictionary = {}
+static var legacy_open_parts: Array[String] = []
 
 
 static func start(balance: BalanceScript, reset_defeats: bool = true) -> void:
@@ -68,6 +70,7 @@ static func start(balance: BalanceScript, reset_defeats: bool = true) -> void:
 	defeat_recorded = false
 	chapter_map = ChapterMapScript.new()
 	part_map = PartMapScript.new()
+	legacy_open_parts.clear()
 	checkpoint = {}
 	unique_collected.clear()
 	chest_cards.clear()
@@ -128,11 +131,19 @@ static func enter_visited_room(room_id: int) -> bool:
 	return _enter_map_room(room_id, int(destination["room_type"]), false)
 
 
+static func door_block_reason(room_id: int) -> String:
+	if chapter_map == null or part_map == null:
+		return ""
+	return BookProgressScript.door_block_reason(chapter_map.current_room_id, room_id, chapter_map, part_map, legacy_open_parts)
+
+
 static func _enter_map_room(room_id: int, destination_type: int, reveal: bool, card_name: String = "", origin_id: String = "") -> bool:
 	if not active or chapter_map == null or not _can_open_doors() or reward_complete:
 		return false
 	var destination: Dictionary = chapter_map.room_data(room_id)
 	if destination.is_empty():
+		return false
+	if not door_block_reason(room_id).is_empty():
 		return false
 	if reveal:
 		if int(destination["state"]) != ChapterMapScript.State.DARK or not chapter_map.reveal(room_id, destination_type):
@@ -363,22 +374,40 @@ static func register_defeat() -> void:
 
 
 static func ensure_not_stuck() -> bool:
-	var has_free_exit: bool = false
-	var has_dark_exit: bool = false
-	if chapter_map != null:
-		for neighbor_id: int in chapter_map.neighbors(chapter_map.current_room_id):
-			var neighbor: Dictionary = chapter_map.room_data(neighbor_id)
-			if int(neighbor["state"]) == ChapterMapScript.State.VISITED:
-				has_free_exit = true
-			else:
-				has_dark_exit = true
-	var exit_blocked: bool = room_complete and not reward_complete and not has_free_exit and has_dark_exit
+	var exit_blocked: bool = room_complete and not reward_complete and _has_reachable_open_dark_exit()
 	if _emergency_granted_this_room:
 		return false
 	var granted: bool = DoorScript.ensure_not_stuck(door_hand, exit_blocked)
 	if granted:
 		_emergency_granted_this_room = true
 	return granted
+
+
+static func _has_reachable_open_dark_exit() -> bool:
+	if chapter_map == null or part_map == null:
+		return false
+	var visited_queue: Array[int] = [chapter_map.current_room_id]
+	var visited_ids: Dictionary = {chapter_map.current_room_id: true}
+	var index: int = 0
+	while index < visited_queue.size():
+		var source_room_id: int = visited_queue[index]
+		index += 1
+		for neighbor_id: int in chapter_map.neighbors(source_room_id):
+			if not door_block_reason_for_pair(source_room_id, neighbor_id).is_empty():
+				continue
+			var neighbor: Dictionary = chapter_map.room_data(neighbor_id)
+			if int(neighbor["state"]) == ChapterMapScript.State.DARK:
+				return true
+			if not visited_ids.has(neighbor_id):
+				visited_ids[neighbor_id] = true
+				visited_queue.append(neighbor_id)
+	return false
+
+
+static func door_block_reason_for_pair(from_room_id: int, to_room_id: int) -> String:
+	if chapter_map == null or part_map == null:
+		return ""
+	return BookProgressScript.door_block_reason(from_room_id, to_room_id, chapter_map, part_map, legacy_open_parts)
 
 
 static func _complete_room(_route: String) -> void:
@@ -559,6 +588,7 @@ static func save_book_run(path: String = ProfileScript.DEFAULT_PATH) -> Error:
 		"player_hp": player_hp, "chest_color": chest_color, "shop_by_room": shop_data,
 		"boss_defeated": boss_defeated, "rooms_completed": rooms_completed,
 		"previous_room_id": previous_room_id,
+		"legacy_open_parts": legacy_open_parts.duplicate(),
 	}
 	var encoded: Dictionary = RunSaveScript.make_block(payload)
 	if encoded.is_empty():
@@ -581,6 +611,11 @@ static func restore_book_run(balance: BalanceScript) -> bool:
 	start(balance, false)
 	chapter_map.rooms = _rooms_with_integer_keys(payload["rooms"])
 	chapter_map.current_room_id = int(payload["room_id"])
+	if payload.has("legacy_open_parts"):
+		legacy_open_parts.assign(payload["legacy_open_parts"])
+	else:
+		legacy_open_parts = BookProgressScript.legacy_parts_for_map(chapter_map, part_map)
+		profile.book_run["legacy_open_parts"] = legacy_open_parts.duplicate()
 	if not door_hand.load_array(payload["hand"]):
 		active = false
 		return false
