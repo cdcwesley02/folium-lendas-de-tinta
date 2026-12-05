@@ -74,3 +74,8 @@ Roteiro em [playtest-etapa4.md](playtest-etapa4.md): abertura, apresentacao de D
 - [ ] Entrada direta pelo botão "Capítulo 1" continua igual e o resumo diz "Voltar ao menu".
 - [ ] Teclado e controle: andar, interagir (J/A), cancelar (Esc/B).
 - Notas:
+
+## Fila de combos (T-047) — roteiro em [playtest-fila-combo.md](playtest-fila-combo.md)
+- [ ] Apertar K várias vezes durante a subida, na chegada e durante o golpe não corta o combo atual; o próximo só sobe com um novo toque em K depois do fim.
+- [ ] Combo quebrado ou atordoamento não trava a fila; carta única (J) continua como antes.
+- Notas:

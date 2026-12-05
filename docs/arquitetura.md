@@ -44,6 +44,7 @@ game/
 - `scripts/atrio/atrio.gd` apresenta o Átrio mínimo e o painel de entrada no Livro do Curupira; `scripts/rules/book_entry.gd` mantém apenas a origem temporária da entrada.
 - `scenes/atrio/atrio.tscn` é a sala de teste entre o menu principal e o fluxo atual de diálogo e exploração.
 
+- `scripts/rules/combo_execution.gd` deriva se um combo do jogador ainda ocupa a fila a partir do voo, permanência e animação do golpe.
 ## Testes
 - Cada arquivo `tests/test_x.gd` estende `RefCounted` e tem funções `test_*()` que retornam nada e usam os helpers do runner: `assert_eq(a, b, msg)`, `assert_true(cond, msg)`.
 - O runner acha sozinho todos os `test_*.gd` em `res://tests/`.

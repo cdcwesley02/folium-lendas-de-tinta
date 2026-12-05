@@ -20,7 +20,9 @@ func cancel_reload() -> void:
 	_held_seconds = 0.0
 
 
-func step(delta: float, arena: Rect2, stun: StunScript, can_play: bool) -> Array[CardScript]:
+func step(
+	delta: float, arena: Rect2, stun: StunScript, can_play: bool, combo_released: bool = true
+) -> Array[CardScript]:
 	if stun.is_stunned():
 		return []
 
@@ -35,19 +37,21 @@ func step(delta: float, arena: Rect2, stun: StunScript, can_play: bool) -> Array
 		can_play,
 		Input.is_action_just_pressed("store_card"),
 		Input.is_action_pressed("attack"),
-		Input.is_action_just_pressed("attack")
+		Input.is_action_just_pressed("attack"),
+		combo_released
 	)
 
 
 func process_actions(
-	delta: float, can_play: bool, store_pressed: bool, attack_held: bool, attack_pressed: bool
+	delta: float, can_play: bool, store_pressed: bool, attack_held: bool, attack_pressed: bool,
+	combo_released: bool = true
 ) -> Array[CardScript]:
 	var holding_reload: bool = deck.is_empty_slot() and attack_held
 	if not holding_reload:
 		cancel_reload()
 
 	if store_pressed:
-		var stored_or_played: Array[CardScript] = store_or_play(can_play)
+		var stored_or_played: Array[CardScript] = store_or_play(can_play, combo_released)
 		if not stored_or_played.is_empty():
 			return stored_or_played
 
@@ -63,9 +67,9 @@ func process_actions(
 	return []
 
 
-func store_or_play(can_play: bool) -> Array[CardScript]:
+func store_or_play(can_play: bool, combo_released: bool = true) -> Array[CardScript]:
 	if card_slots.is_full():
-		if not can_play:
+		if not can_play or not combo_released:
 			return []
 		var combo_cards: Array[CardScript] = card_slots.take_all()
 		deck.mark_used(combo_cards)

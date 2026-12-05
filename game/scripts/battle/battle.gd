@@ -5,6 +5,7 @@ const BattleDecksScript = preload("res://scripts/rules/battle_decks.gd")
 const CardScript = preload("res://scripts/rules/card.gd")
 const CardLingerScript = preload("res://scripts/rules/card_linger.gd")
 const ComboScript = preload("res://scripts/rules/combo.gd")
+const ComboExecutionScript = preload("res://scripts/rules/combo_execution.gd")
 const FighterScript = preload("res://scripts/rules/battle_fighter.gd")
 const DeckScript = preload("res://scripts/rules/deck.gd")
 const ProfileScript = preload("res://scripts/rules/profile.gd")
@@ -100,6 +101,7 @@ var _combo_multiplier: float
 var _triple_bonus: float
 var _vacuum_damage: float
 var _strike_tweens: Dictionary[CanvasItem, Tween] = {}
+var _player_combo_strike: Tween
 var _flash_tweens: Dictionary[CanvasItem, Tween] = {}
 var _enemy_config: Dictionary = {}
 var _enemy_max_hp: float
@@ -240,7 +242,7 @@ func _physics_process(delta: float) -> void:
 
 	var arena: Rect2 = get_viewport_rect().grow(-EnemyScript.BODY_RADIUS)
 	var player_cards: Array[CardScript] = _player.step(
-		delta, arena, _player_state.stun, _player_state.can_play()
+		delta, arena, _player_state.stun, _player_state.can_play(), not _player_combo_is_active()
 	)
 	_play_cards(_player_state, _enemy_state, player_cards)
 
@@ -278,6 +280,18 @@ func _play_cards(attacker: FighterScript, target: FighterScript, cards: Array[Ca
 		_clear_cancelled_combo_names(attacker, target, cards, attacker_cards_before, target_cards_before)
 		if attacker == _player_state and return_scene_path != EXPLORE_SCENE and _record_discovery(combo.name):
 			_hud.show_discovery(combo.name)
+
+
+func _player_combo_is_active() -> bool:
+	if _player_state == null or _player_linger == null:
+		return false
+	var strike_active: bool = is_instance_valid(_player_combo_strike) and _player_combo_strike.is_running()
+	return ComboExecutionScript.is_active(
+		_player_state.airborne_combo != null,
+		_player_linger_combo != null and _player_linger.is_active(),
+		strike_active,
+		not _result.visible
+	)
 
 
 func _clear_cancelled_combo_names(
@@ -416,6 +430,8 @@ func _animate_strike(
 		previous_strike.kill()
 	var strike: Tween = create_tween()
 	_strike_tweens[attacker_body] = strike
+	if attacker == _player and _cards.size() == ComboScript.CARD_COUNT:
+		_player_combo_strike = strike
 	strike.tween_property(attacker_body, "offset", direction * STRIKE_DISTANCE, STRIKE_SECONDS * 0.5)
 	strike.tween_property(attacker_body, "offset", Vector2.ZERO, STRIKE_SECONDS * 0.5)
 
