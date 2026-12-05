@@ -49,6 +49,11 @@ const ComboScript = preload("res://scripts/rules/combo.gd")
 const CardSlotsScript = preload("res://scripts/rules/card_slots.gd")
 const CardLingerScript = preload("res://scripts/rules/card_linger.gd")
 const COMBO_CARD_GAP: float = 8.0
+const BOSS_BAR_TOP: float = 12.0
+const BOSS_BAR_HEIGHT: float = 58.0
+const BOSS_BAR_GAP: float = 8.0
+const BOSS_COMBO_NAME_HEIGHT: float = 58.0
+const BOSS_COMBO_GROUP_GAP: float = 8.0
 const TRIPLE_COLOR: Color = Color(1.0, 0.87, 0.4)
 const DISCOVERY_NOTICE_SECONDS: float = 1.5
 
@@ -86,9 +91,18 @@ var _enemy_combo_airborne: Control
 var _enemy_combo_cards: Array[ColorRect] = []
 var _enemy_combo_title: Label
 var _combo_name_effects: Array[Dictionary] = []
+var _boss_mode: bool = false
+var _default_enemy_health_layout: Dictionary
+var _default_enemy_name_layout: Dictionary
+var _default_enemy_hp_layout: Dictionary
+var _default_enemy_bar_layout: Dictionary
 
 
 func _ready() -> void:
+	_default_enemy_health_layout = _capture_layout(_enemy_health)
+	_default_enemy_name_layout = _capture_layout(_enemy_name)
+	_default_enemy_hp_layout = _capture_layout(_enemy_hp)
+	_default_enemy_bar_layout = _capture_layout(_enemy_bar)
 	_victory_ink = Label.new()
 	_victory_ink.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	_victory_ink.add_theme_font_size_override("font_size", 24)
@@ -103,6 +117,65 @@ func _ready() -> void:
 		_enemy_combo_airborne.get_node("Third"),
 	]
 	_enemy_combo_title = _enemy_combo_airborne.get_node("Title")
+
+
+static func boss_bar_rect(viewport_size: Vector2) -> Rect2:
+	var bar_width: float = minf(viewport_size.x * 0.5625, maxf(viewport_size.x - 32.0, 0.0))
+	return Rect2(Vector2((viewport_size.x - bar_width) * 0.5, BOSS_BAR_TOP), Vector2(bar_width, BOSS_BAR_HEIGHT))
+
+
+func set_boss_mode(enabled: bool) -> void:
+	_boss_mode = enabled
+	if not enabled:
+		_restore_layout(_enemy_health, _default_enemy_health_layout)
+		_restore_layout(_enemy_name, _default_enemy_name_layout)
+		_restore_layout(_enemy_hp, _default_enemy_hp_layout)
+		_restore_layout(_enemy_bar, _default_enemy_bar_layout)
+		_enemy_name.add_theme_font_size_override("font_size", 16)
+		_enemy_hp.add_theme_font_size_override("font_size", 16)
+		_enemy_hp.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		return
+	var rect: Rect2 = boss_bar_rect(size)
+	_enemy_health.set_anchors_preset(Control.PRESET_TOP_LEFT)
+	_enemy_health.position = rect.position
+	_enemy_health.size = rect.size
+	_enemy_name.set_anchors_preset(Control.PRESET_TOP_LEFT)
+	_enemy_name.position = Vector2.ZERO
+	_enemy_name.size = Vector2(rect.size.x * 0.5, 22.0)
+	_enemy_name.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
+	_enemy_name.add_theme_font_size_override("font_size", 22)
+	_enemy_hp.set_anchors_preset(Control.PRESET_TOP_LEFT)
+	_enemy_hp.position = Vector2(rect.size.x * 0.5, 0.0)
+	_enemy_hp.size = Vector2(rect.size.x * 0.5, 22.0)
+	_enemy_hp.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+	_enemy_hp.add_theme_font_size_override("font_size", 18)
+	_enemy_bar.set_anchors_preset(Control.PRESET_TOP_LEFT)
+	_enemy_bar.position = Vector2(0.0, 34.0)
+	_enemy_bar.size = Vector2(rect.size.x, 22.0)
+
+
+func _capture_layout(control: Control) -> Dictionary:
+	return {
+		"anchor_left": control.anchor_left,
+		"anchor_top": control.anchor_top,
+		"anchor_right": control.anchor_right,
+		"anchor_bottom": control.anchor_bottom,
+		"offset_left": control.offset_left,
+		"offset_top": control.offset_top,
+		"offset_right": control.offset_right,
+		"offset_bottom": control.offset_bottom,
+	}
+
+
+func _restore_layout(control: Control, layout: Dictionary) -> void:
+	control.anchor_left = float(layout["anchor_left"])
+	control.anchor_top = float(layout["anchor_top"])
+	control.anchor_right = float(layout["anchor_right"])
+	control.anchor_bottom = float(layout["anchor_bottom"])
+	control.offset_left = float(layout["offset_left"])
+	control.offset_top = float(layout["offset_top"])
+	control.offset_right = float(layout["offset_right"])
+	control.offset_bottom = float(layout["offset_bottom"])
 
 
 func _process(delta: float) -> void:
@@ -142,7 +215,12 @@ func show_combo_name(
 	label.add_theme_constant_override("outline_size", 2)
 	label.z_index = 10
 	label.set_anchors_and_offsets_preset(Control.PRESET_TOP_LEFT)
-	label.position = (actor_position + Vector2(-150.0, -108.0)).clamp(Vector2(8.0, 8.0), size - label.size - Vector2(8.0, 8.0))
+	var minimum_name_y: float = boss_bar_rect(size).end.y + BOSS_BAR_GAP if _boss_mode else 8.0
+	var minimum_position: Vector2 = Vector2(8.0, minimum_name_y)
+	var maximum_position: Vector2 = size - label.size - Vector2(8.0, 8.0)
+	if maximum_position.y < minimum_position.y:
+		minimum_position.y = maxf(maximum_position.y, 0.0)
+	label.position = (actor_position + Vector2(-150.0, -108.0)).clamp(minimum_position, maximum_position)
 	add_child(label)
 	var reveal: ComboNameReveal = ComboNameReveal.new()
 	reveal.begin(combo_name)
@@ -294,6 +372,28 @@ func show_airborne(
 		displayed_enemy_cards, displayed_enemy_combo, displayed_enemy_progress,
 		true, _enemy_combo_airborne, _enemy_combo_cards, _enemy_combo_title
 	)
+	if _boss_mode:
+		_move_combo_below_boss_bar(_combo_airborne, _combo_cards, _combo_title)
+		_move_combo_below_boss_bar(_enemy_combo_airborne, _enemy_combo_cards, _enemy_combo_title)
+
+
+func _move_combo_below_boss_bar(group: Control, cards: Array[ColorRect], title: Label) -> void:
+	if not group.visible:
+		return
+	var bounds: Rect2 = Rect2(title.position, title.size)
+	for card: ColorRect in cards:
+		if card.visible:
+			bounds = bounds.merge(Rect2(card.position, card.size))
+	if not bounds.intersects(boss_bar_rect(size)):
+		return
+	var minimum_combo_y: float = (
+		boss_bar_rect(size).end.y + BOSS_BAR_GAP + BOSS_COMBO_NAME_HEIGHT + BOSS_COMBO_GROUP_GAP
+	)
+	var shift: float = maxf(minimum_combo_y - bounds.position.y, 0.0)
+	title.position.y += shift
+	for card: ColorRect in cards:
+		if card.visible:
+			card.position.y += shift
 
 
 func smear_broken_card(card: CardScript, progress: float) -> void:
@@ -369,6 +469,8 @@ func show_hp(player_hp: float, enemy_hp: float, enemy_position: Vector2) -> void
 	_player_hp.text = "HP %s/%s" % [_hp_amount(player_hp), _hp_amount(_player_bar.max_value)]
 	_enemy_bar.value = enemy_hp
 	_enemy_hp.text = "HP %s/%s" % [_hp_amount(enemy_hp), _hp_amount(_enemy_bar.max_value)]
+	if _boss_mode:
+		return
 
 	var origin: Vector2 = enemy_position - Vector2(_enemy_health.size.x * 0.5, 112.0)
 	_enemy_health.position = origin.clamp(Vector2.ZERO, (size - _enemy_health.size).max(Vector2.ZERO))

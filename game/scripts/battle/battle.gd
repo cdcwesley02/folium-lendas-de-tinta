@@ -198,6 +198,7 @@ func _ready() -> void:
 	_hud.victory_xp_animation_finished.connect(_on_victory_xp_animation_finished)
 	_hud.set_max_hp(player_max_hp, enemy_hp)
 	_hud.set_enemy_name(str(enemy_setup["name"]))
+	_hud.set_boss_mode(ExploreRunScript.active and ExploreRunScript.boss_room)
 	_update_view()
 
 
