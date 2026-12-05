@@ -63,10 +63,11 @@ Roteiro em [playtest-etapa4.md](playtest-etapa4.md): abertura, apresentacao de D
 
 ## Correções do playtest de 2026-12-05 (T-043 a T-045) — conferir jogando
 - [ ] Sair da loja, abrir o baú e usar o descanso não leva o personagem ao início da sala (T-043).
-- [ ] Ao voltar de Montar deck ou Caderno, o menu principal volta ao botão que abriu a tela; W, A, S, D navegam nos menus (T-043).
-- [ ] Menu de porta em grade: texto legível, estoque certo, WASD, J/Enter confirma, Esc/B cancela sem gastar (T-044).
+- [x] Ao voltar de Montar deck ou Caderno, o menu principal volta ao botão que abriu a tela; W, A, S, D navegam nos menus (T-043). Confirmado pelo Wesley no reteste de 2026-12-05.
+- [x] Menu de porta em grade: texto legível (T-044). Confirmado pelo Wesley no reteste de 2026-12-05.
+- [ ] Menu de porta em grade: estoque certo, J/Enter confirma, Esc/B cancela sem gastar (T-044). Ainda não confirmado.
 - [ ] Barra do Curupira fixa no topo, sem pular nem cobrir o texto do combo (T-045).
-- Notas:
+- Notas: reteste do Wesley em 2026-12-05 relatou também que a "Rodada 2 passou" (não identifiquei no repositório a que roteiro essa rodada se refere; **a Rodada 1 e o playtest do Capítulo 1 continuam abertos**, aguardando confirmação dele).
 
 ## Átrio mínimo (T-046) — comparar os dois caminhos
 - [ ] Menu "Átrio (teste)" → andar até o Pedestal → "Livro do Curupira" → jogar → resumo com "Voltar ao Átrio" → entrar de novo sem estado antigo (vitória e derrota).
