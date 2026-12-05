@@ -63,6 +63,18 @@ var _grace_remaining: float = 0.0
 var _enemy_rng: RandomNumberGenerator
 
 
+static func position_after_room_rebuild(
+	reset_player_position: bool,
+	previous_position: Vector2,
+	entry_position: Vector2,
+	floor_rect: Rect2,
+	player_size: Vector2
+) -> Vector2:
+	if reset_player_position:
+		return entry_position
+	return previous_position.clamp(floor_rect.position, floor_rect.end - player_size)
+
+
 func _ready() -> void:
 	_balance = BalanceScript.new()
 	if not ExploreRunScript.active:
@@ -146,7 +158,9 @@ func _create_floor() -> void:
 	_world.add_child(floor)
 
 
-func _build_room() -> void:
+func _build_room(reset_player_position: bool = true) -> void:
+	var had_player: bool = is_instance_valid(_player)
+	var previous_player_position: Vector2 = _player.position if had_player else Vector2.ZERO
 	if is_instance_valid(_puddle_marker):
 		_puddle_marker.queue_free()
 	_puddle_marker = null
@@ -164,7 +178,13 @@ func _build_room() -> void:
 	_shop_marker = null
 	_box_markers.clear()
 	_player = _make_marker("VOCÊ", PLAYER_SIZE, Color(0.33, 0.75, 0.96, 1.0))
-	_player.position = _entry_position()
+	_player.position = position_after_room_rebuild(
+		reset_player_position or not had_player,
+		previous_player_position,
+		_entry_position(),
+		_floor_rect,
+		_player.size
+	)
 	_add_world_object(_player)
 	var room_title: String = "Sala %d" % ExploreRunScript.room_number
 	if ExploreRunScript.boss_room:
@@ -475,14 +495,14 @@ func _interact() -> void:
 			if ExploreRunScript.reward_complete:
 				get_tree().change_scene_to_file(SUMMARY_SCENE_PATH)
 			else:
-				_build_room()
+				_build_room(false)
 				_apply_door_protection()
 	if _rest_marker != null and _near_marker(_rest_marker, 88.0):
 		if ExploreRunScript.complete_rest():
 			if ExploreRunScript.reward_complete:
 				get_tree().change_scene_to_file(SUMMARY_SCENE_PATH)
 			else:
-				_build_room()
+				_build_room(false)
 				_apply_door_protection()
 	if _shop_marker != null and _near_marker(_shop_marker, 90.0):
 		_open_shop_panel()
@@ -544,7 +564,7 @@ func _open_shop_panel() -> void:
 func _on_shop_exited() -> void:
 	_shop_panel = null
 	ExploreRunScript.complete_shop()
-	_build_room()
+	_build_room(false)
 	_update_hud()
 
 
