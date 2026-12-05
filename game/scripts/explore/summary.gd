@@ -3,6 +3,7 @@ extends Control
 const BalanceScript = preload("res://scripts/rules/balance.gd")
 const ExploreRunScript = preload("res://scripts/explore/explore_run.gd")
 const ProfileScript = preload("res://scripts/rules/profile.gd")
+const BookEntryScript = preload("res://scripts/rules/book_entry.gd")
 const ChapterMapScript = preload("res://scripts/rules/chapter_map.gd")
 const MapPanelScript = preload("res://scripts/explore/map_panel.gd")
 const EXPLORE_SCENE_PATH: String = "res://scenes/explore/explore.tscn"
@@ -25,6 +26,10 @@ const MAIN_MENU_SCENE_PATH: String = "res://scenes/menu/main_menu.tscn"
 
 static func title_for_run(boss_was_defeated: bool) -> String:
 	return ("Cap" + String.chr(237) + "tulo 1 conclu" + String.chr(237) + "do") if boss_was_defeated else ("Partida conclu" + String.chr(237) + "da")
+
+
+static func menu_button_text(via_atrio: bool) -> String:
+	return "Voltar ao Átrio" if via_atrio else "Voltar ao menu"
 
 
 static func final_hp_text(current_hp: float, max_hp: float) -> String:
@@ -53,6 +58,7 @@ static func _hp_amount(value: float) -> String:
 func _ready() -> void:
 	var defeat_summary: bool = ExploreRunScript.defeat_summary_pending
 	var snapshot: Dictionary = ExploreRunScript.last_summary
+	_menu.text = menu_button_text(BookEntryScript.via_atrio)
 	if defeat_summary:
 		_replay.text = "Tentar de novo"
 	_title.text = "Derrota" if defeat_summary else title_for_run(ExploreRunScript.boss_defeated)
@@ -133,6 +139,10 @@ func _replay_run() -> void:
 
 
 func _return_to_menu() -> void:
-	ExploreRunScript.active = false
-	ExploreRunScript.defeat_summary_pending = false
-	get_tree().change_scene_to_file(MAIN_MENU_SCENE_PATH)
+	var destination: String = MAIN_MENU_SCENE_PATH
+	if BookEntryScript.via_atrio:
+		destination = BookEntryScript.return_to_atrio_scene_path()
+	else:
+		ExploreRunScript.active = false
+		ExploreRunScript.defeat_summary_pending = false
+	get_tree().change_scene_to_file(destination)

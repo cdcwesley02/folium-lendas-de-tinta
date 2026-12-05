@@ -67,3 +67,9 @@ Roteiro em [playtest-etapa4.md](playtest-etapa4.md): abertura, apresentacao de D
 - [ ] Menu de porta em grade: texto legível, estoque certo, WASD, J/Enter confirma, Esc/B cancela sem gastar (T-044).
 - [ ] Barra do Curupira fixa no topo, sem pular nem cobrir o texto do combo (T-045).
 - Notas:
+
+## Átrio mínimo (T-046) — comparar os dois caminhos
+- [ ] Menu "Átrio (teste)" → andar até o Pedestal → "Livro do Curupira" → jogar → resumo com "Voltar ao Átrio" → entrar de novo sem estado antigo (vitória e derrota).
+- [ ] Entrada direta pelo botão "Capítulo 1" continua igual e o resumo diz "Voltar ao menu".
+- [ ] Teclado e controle: andar, interagir (J/A), cancelar (Esc/B).
+- Notas:

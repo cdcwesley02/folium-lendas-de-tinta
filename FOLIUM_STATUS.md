@@ -1,6 +1,6 @@
 # Folium: Lendas de Tinta — status
 
-**Data:** 2026-12-05 (revisado após a Etapa 0 da nova direção) · **Branch:** `main` · **Base:** `e6f1b0e` (T-044) mais o T-045, commitado em seguida; o hash final é o commit `T-045` em `main`.
+**Data:** 2026-12-05 (revisado após a Etapa 0 da nova direção) · **Branch:** `main` · **Base:** `e27627e` mais o T-046, commitado em seguida; o hash final é o commit `T-046` em `main`.
 **Legenda:** *publicado* = no GitHub · *local* = só nesta máquina (este arquivo, até o commit) · *planejado* = só em cartão, sem código.
 
 ## 1. Visão do jogo
@@ -38,14 +38,15 @@ Jogo de cartas em tempo real para PC (Godot 4, GDScript), no estilo de Kingdom H
 - **Correções do playtest (T-043):** sair da loja, abrir o baú ou usar o descanso não leva mais o personagem ao início da sala; o menu principal volta ao botão que abriu Montar deck ou Caderno; W, A, S, D navegam nos menus (além de setas e controle).
 - **Menu de porta em grade (T-044):** a escolha da porta mostra quatro cartas quadradas (Batalha, Tesouro, Descanso, Loja), cada uma com o número de cartas em estoque; as sem estoque ficam apagadas e não se escolhe. O destino aparece ao focar. WASD, setas e controle navegam; J ou Enter confirma (gasta uma carta), Esc ou B cancela sem gastar. Regras da porta inalteradas.
 - **Barra fixa do Curupira (T-045):** na luta do chefe a vida aparece numa barra grande e fixa no topo da tela, sem pular com o inimigo nem com o texto do combo; combos e nomes de golpe ficam abaixo dela. Os inimigos comuns continuam com a barra flutuante.
-- **Último cartão concluído:** [T-045](tarefas/T-045.md). Cartões T-001 a T-045 estão `concluido`.
+- **Átrio mínimo (T-046):** novo botão "Átrio (teste)" no menu abre uma sala onde o personagem anda até um Pedestal; interagir (J ou A) mostra a opção "Livro do Curupira", que inicia o Capítulo 1 como hoje. O resumo oferece "Voltar ao Átrio" (na derrota continua "Tentar de novo"); entrar de novo começa uma partida nova. A entrada direta pelo botão "Capítulo 1" continua, com "Voltar ao menu", para comparar os dois caminhos.
+- **Último cartão concluído:** [T-046](tarefas/T-046.md). Cartões T-001 a T-046 estão `concluido`.
 - **Abrir:** abrir `game/project.godot` no Godot 4.x e apertar F5 (abre o menu inicial). Teclado: WASD move, J ataca/recarrega, U/O giram, K guarda e, com 3 guardadas, joga o combo. Controle: A, LB/RB, B.
-- **Testes:** comando em [docs/arquitetura.md](docs/arquitetura.md). **Não rodados agora:** o resultado vem do registro do cartão T-045 (156 testes passando, conferido pelo Revisor).
+- **Testes:** comando em [docs/arquitetura.md](docs/arquitetura.md). **Não rodados agora:** o resultado vem do registro do cartão T-046 (163 testes passando, conferido pelo Revisor).
 
 ## 3. Em andamento e próximo passo
 - **Etapa atual:** 4 (Capítulo 1 completo, com mapa fixo e a pena) **implementada e verificada tecnicamente pelo Revisor com combate simulado**: menu, rota com salas de batalha, tesouro, descanso e loja, XP e nível, Tinta e poça, DP, caixas e baús, Curupira e três textos de história provisórios. Falta o playtest do dono do projeto sobre sensação de jogo, dificuldade e economia. Roteiros (com mapa e pena): [docs/playtest-etapa4.md](docs/playtest-etapa4.md) e [docs/playtests-pendentes.md](docs/playtests-pendentes.md).
 - **Direção do protótipo (decidida pelo dono do projeto, 2026-12-05; nada implementado ainda):** próximo rumo é um "Átrio" de uma sala com um Pedestal que leva ao livro do Curupira (as nove salas atuais) e volta ao Átrio; o combo de três páginas passa a ser mostrado como três golpes, sem mudar dano nem choque, separado de qualquer decisão sobre cores; na derrota de uma parte do livro o jogador volta à entrada da parte, sem perder restaurações nem repetir recompensas; a recorrupção será um evento próprio, depois de uma restauração demonstrada. **Ainda proposta ou em aberto:** loja no Átrio, divisão do livro em partes e das nove salas, páginas especiais, cores das páginas e roteiro. Só a Etapa 0 (documentação) foi aprovada.
-- **Cartão em execução:** nenhum. T-001 a T-045 estão concluídos; os próximos (T-046 a T-054) esperam decisões do dono do projeto.
+- **Cartão em execução:** nenhum. T-001 a T-046 estão concluídos; o combo em três animações e as próximas etapas esperam aprovação do dono do projeto.
 - **Etapa 4 (T-028 a T-035 concluídos):** [T-028](tarefas/T-028.md) experiência e nível; [T-029](tarefas/T-029.md) Curupira; [T-030](tarefas/T-030.md) Tinta e poça; [T-031](tarefas/T-031.md) coleção por carta e melhoria; [T-032](tarefas/T-032.md) DP, caixas e baús; [T-033](tarefas/T-033.md) loja; [T-034](tarefas/T-034.md) Capítulo 1 completo; [T-035](tarefas/T-035.md) inimigos andando no mapa.
 - **Próximo passo do dono do projeto:** jogar o Capítulo 1 do menu até o fim e responder às perguntas do [roteiro](docs/playtest-etapa4.md): ritmo, dificuldade (Curupira com 300 de vida), economia de Tinta e DP, e se as cartas de porta bastam para subir de nível. Também reescrever os textos provisórios.
 - **Decisão pendente:** nenhuma de design; as faixas de combo ficam como estão (ver Decisões recentes).
@@ -75,4 +76,4 @@ Jogo de cartas em tempo real para PC (Godot 4, GDScript), no estilo de Kingdom H
 
 ## Divergências entre as fontes
 - Nenhuma divergência relevante entre as fontes no momento da consulta.
-- Os resultados de testes (31, 32, 34, 43, 48, 53, 55, 61, 65, 71, 76, 81, 82, 85, 89, 90, 93, 98, 103, 107, 108, 111, 115, 123, 131, 135, 138, 139, 141, 143, 146, 150, 154, 156) vêm do registro de cada cartão; nenhum foi rodado de novo para este documento.
+- Os resultados de testes (31, 32, 34, 43, 48, 53, 55, 61, 65, 71, 76, 81, 82, 85, 89, 90, 93, 98, 103, 107, 108, 111, 115, 123, 131, 135, 138, 139, 141, 143, 146, 150, 154, 156, 163) vêm do registro de cada cartão; nenhum foi rodado de novo para este documento.

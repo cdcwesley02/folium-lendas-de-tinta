@@ -9,6 +9,8 @@ const BalanceScript = preload("res://scripts/rules/balance.gd")
 const ProfileScript = preload("res://scripts/rules/profile.gd")
 const DeckBuilderScript = preload("res://scripts/rules/deck_builder.gd")
 const DeckMenuScript = preload("res://scripts/ui/deck_menu.gd")
+const BookEntryScript = preload("res://scripts/rules/book_entry.gd")
+const ATRIO_SCENE: String = "res://scenes/atrio/atrio.tscn"
 
 static var last_focus: StringName = &""
 
@@ -16,10 +18,15 @@ static var last_focus: StringName = &""
 @onready var _explore_button: Button = $Center/Content/Explore
 @onready var _deck_button: Button = $Center/Content/Deck
 @onready var _combo_book_button: Button = $Center/Content/ComboBook
+@onready var _atrio_button: Button = $Center/Content/Atrio
 
 
 static func focus_target(last_focus_name: StringName, available_names: Array[StringName]) -> StringName:
 	return last_focus_name if available_names.has(last_focus_name) else &"Battle"
+
+
+static func available_focus_names() -> Array[StringName]:
+	return [&"Battle", &"Explore", &"Deck", &"ComboBook", &"Atrio"]
 
 
 func _ready() -> void:
@@ -31,7 +38,8 @@ func _ready() -> void:
 		_explore_button.text = "Cap" + String.chr(237) + "tulo 1"
 	_deck_button.pressed.connect(_open_deck_menu)
 	_combo_book_button.pressed.connect(_open_scene.bind(COMBO_BOOK_SCENE))
-	var available_names: Array[StringName] = [&"Battle", &"Explore", &"Deck", &"ComboBook"]
+	_atrio_button.pressed.connect(_open_atrio)
+	var available_names: Array[StringName] = available_focus_names()
 	var target_name: StringName = focus_target(last_focus, available_names)
 	(get_node("Center/Content/%s" % String(target_name)) as Button).grab_focus()
 
@@ -43,9 +51,16 @@ func _open_scene(path: String) -> void:
 
 func _start_chapter() -> void:
 	last_focus = &"Explore"
+	BookEntryScript.enter_from_menu()
 	var dialogue_script: Script = load("res://scripts/story/dialogue.gd")
 	dialogue_script.call("configure", ["opening", "domovoi_intro"], EXPLORE_SCENE, false)
 	get_tree().change_scene_to_file(DIALOGUE_SCENE)
+
+
+func _open_atrio() -> void:
+	last_focus = &"Atrio"
+	BookEntryScript.enter_from_menu()
+	get_tree().change_scene_to_file(ATRIO_SCENE)
 
 
 func _start_battle() -> void:
