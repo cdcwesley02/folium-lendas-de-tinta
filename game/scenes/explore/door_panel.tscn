@@ -27,7 +27,7 @@ grow_horizontal = 2
 grow_vertical = 2
 
 [node name="Panel" type="PanelContainer" parent="Center"]
-custom_minimum_size = Vector2(560, 400)
+custom_minimum_size = Vector2(480, 520)
 layout_mode = 2
 
 [node name="Content" type="VBoxContainer" parent="Center/Panel"]
@@ -41,9 +41,11 @@ theme_override_font_sizes/font_size = 28
 text = "Escolha uma porta"
 horizontal_alignment = 1
 
-[node name="Cards" type="VBoxContainer" parent="Center/Panel/Content"]
+[node name="Cards" type="GridContainer" parent="Center/Panel/Content"]
 layout_mode = 2
-theme_override_constants/separation = 8
+columns = 2
+theme_override_constants/h_separation = 12
+theme_override_constants/v_separation = 12
 
 [node name="Preview" type="Label" parent="Center/Panel/Content"]
 custom_minimum_size = Vector2(0, 52)
@@ -53,20 +55,20 @@ text = "Escolha uma carta para ver o destino."
 horizontal_alignment = 1
 vertical_alignment = 1
 
+[node name="Help" type="Label" parent="Center/Panel/Content"]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.64, 0.7, 0.78, 1)
+theme_override_font_sizes/font_size = 15
+text = "Enter / J / A: confirmar · Esc / B: cancelar"
+horizontal_alignment = 1
+
 [node name="Actions" type="HBoxContainer" parent="Center/Panel/Content"]
 layout_mode = 2
 alignment = 1
 theme_override_constants/separation = 12
 
-[node name="Confirm" type="Button" parent="Center/Panel/Content/Actions"]
-custom_minimum_size = Vector2(190, 50)
-layout_mode = 2
-theme_override_font_sizes/font_size = 20
-text = "Confirmar"
-disabled = true
-
 [node name="Cancel" type="Button" parent="Center/Panel/Content/Actions"]
-custom_minimum_size = Vector2(190, 50)
+custom_minimum_size = Vector2(180, 48)
 layout_mode = 2
-theme_override_font_sizes/font_size = 20
+theme_override_font_sizes/font_size = 18
 text = "Cancelar"

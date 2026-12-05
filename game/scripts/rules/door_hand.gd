@@ -18,6 +18,21 @@ func cards() -> Array[DoorCardScript]:
 	return _cards.duplicate()
 
 
+func count(room_type: int) -> int:
+	var total: int = 0
+	for card: DoorCardScript in _cards:
+		if card.room_type == room_type:
+			total += 1
+	return total
+
+
+func first_of(room_type: int) -> DoorCardScript:
+	for card: DoorCardScript in _cards:
+		if card.room_type == room_type:
+			return card
+	return null
+
+
 func size() -> int:
 	return _cards.size()
 
