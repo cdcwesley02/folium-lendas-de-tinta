@@ -4,6 +4,7 @@ extends RefCounted
 enum RoomType { TREASURE, BATTLE, REST, SHOP }
 
 var room_type: RoomType
+var origin_id: String = ""
 
 
 func _init(destination: RoomType) -> void:

@@ -61,7 +61,10 @@ func _ready() -> void:
 	_menu.text = menu_button_text(BookEntryScript.via_atrio)
 	if defeat_summary:
 		_replay.text = "Tentar de novo"
-	_title.text = "Derrota" if defeat_summary else title_for_run(ExploreRunScript.boss_defeated)
+	_title.text = (
+		"Derrota — voltou à entrada de %s" % str(ExploreRunScript.checkpoint.get("part_id", "Origem"))
+		if defeat_summary else title_for_run(ExploreRunScript.boss_defeated)
+	)
 	_route.text = route_display_text(ExploreRunScript.route_name)
 	_reward.text = gains_text(
 		ExploreRunScript.run_xp, ExploreRunScript.run_ink, ExploreRunScript.run_dp, ExploreRunScript.run_cards

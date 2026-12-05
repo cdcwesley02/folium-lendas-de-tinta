@@ -2,6 +2,8 @@ extends Control
 
 const BalanceScript = preload("res://scripts/rules/balance.gd")
 const BookEntryScript = preload("res://scripts/rules/book_entry.gd")
+const ProfileScript = preload("res://scripts/rules/profile.gd")
+const RunSaveScript = preload("res://scripts/rules/run_save.gd")
 const ExploreRunScript = preload("res://scripts/explore/explore_run.gd")
 const MENU_SCENE_PATH: String = "res://scenes/menu/main_menu.tscn"
 const DIALOGUE_SCENE_PATH: String = "res://scenes/story/dialogue.tscn"
@@ -154,6 +156,12 @@ func _create_pedestal_panel() -> void:
 	heading.text = "Escolha um livro"
 	heading.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	content.add_child(heading)
+	if RunSaveScript.validate(ProfileScript.shared().book_run):
+		var continue_button: Button = Button.new()
+		continue_button.name = "ContinueBook"
+		continue_button.text = "Continuar"
+		continue_button.pressed.connect(_continue_book)
+		content.add_child(continue_button)
 	var book_button: Button = Button.new()
 	book_button.name = "BookCurupira"
 	book_button.text = "Livro do Curupira"
@@ -164,11 +172,17 @@ func _create_pedestal_panel() -> void:
 	cancel_button.text = "Cancelar"
 	cancel_button.pressed.connect(_close_pedestal_panel)
 	content.add_child(cancel_button)
+	if RunSaveScript.validate(ProfileScript.shared().book_run):
+		_panel_overlay.get_node("PanelContainer/VBoxContainer/ContinueBook").grab_focus()
 
 
 func _open_pedestal_panel() -> void:
 	_panel_overlay.show()
-	_panel_overlay.get_node("PanelContainer/VBoxContainer/BookCurupira").grab_focus()
+	var continue_button: Node = _panel_overlay.get_node_or_null("PanelContainer/VBoxContainer/ContinueBook")
+	if continue_button is Button:
+		(continue_button as Button).grab_focus()
+	else:
+		_panel_overlay.get_node("PanelContainer/VBoxContainer/BookCurupira").grab_focus()
 
 
 func _close_pedestal_panel() -> void:
@@ -176,7 +190,31 @@ func _close_pedestal_panel() -> void:
 
 
 func _enter_book() -> void:
+	if RunSaveScript.validate(ProfileScript.shared().book_run):
+		var confirmation: ConfirmationDialog = ConfirmationDialog.new()
+		confirmation.dialog_text = "Começar do zero apaga só a tentativa salva do livro. Perfil, coleção e conquistas permanentes ficam."
+		confirmation.confirmed.connect(_confirm_new_book)
+		add_child(confirmation)
+		confirmation.popup_centered()
+		return
+	_start_new_book()
+
+
+func _confirm_new_book() -> void:
+	var profile: ProfileScript = ProfileScript.shared()
+	profile.book_run.clear()
+	if profile.save() == OK:
+		_start_new_book()
+
+
+func _start_new_book() -> void:
 	BookEntryScript.enter_from_atrio()
 	var dialogue_script: Script = load("res://scripts/story/dialogue.gd")
 	dialogue_script.call("configure", ["opening", "domovoi_intro"], "res://scenes/explore/explore.tscn", false)
 	get_tree().change_scene_to_file(DIALOGUE_SCENE_PATH)
+
+
+func _continue_book() -> void:
+	if ExploreRunScript.restore_book_run(BalanceScript.new()):
+		BookEntryScript.via_atrio = true
+		get_tree().change_scene_to_file("res://scenes/explore/explore.tscn")

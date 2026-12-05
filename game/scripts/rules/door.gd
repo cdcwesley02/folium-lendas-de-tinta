@@ -33,6 +33,7 @@ func confirm(card: DoorCardScript, boss_route: bool = false) -> Variant:
 	var destination: Variant = preview(card, boss_route)
 	if destination == null or not _hand.remove(card):
 		return null
+	destination["origin_id"] = card.origin_id
 	return destination
 
 

@@ -46,6 +46,8 @@ game/
 
 - `scripts/rules/combo_execution.gd` deriva se um combo do jogador ainda ocupa a fila a partir do voo, permanência e animação do golpe.
 - `scripts/rules/attack_guard.gd` autoload coordena a confirmação de J/A pela interface e bloqueia a leitura do mesmo toque no jogo até a soltura.
+- `scripts/rules/part_map.gd` e `run_checkpoint.gd` calculam partes provisórias e rollback por entrada; `run_save.gd` valida o bloco opcional `book_run` do perfil.
+- A tentativa pode ser salva ao sair da exploração e restaurada no mesmo mapa; derrotas retornam ao checkpoint da parte, sem autosave de combate.
 ## Testes
 - Cada arquivo `tests/test_x.gd` estende `RefCounted` e tem funções `test_*()` que retornam nada e usam os helpers do runner: `assert_eq(a, b, msg)`, `assert_true(cond, msg)`.
 - O runner acha sozinho todos os `test_*.gd` em `res://tests/`.

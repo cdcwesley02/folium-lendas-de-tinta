@@ -84,3 +84,9 @@ Roteiro em [playtest-etapa4.md](playtest-etapa4.md): abertura, apresentacao de D
 - [ ] J/A confirmam uma vez no menu principal, Montar deck, Caderno, resumo, subida de nível, loja, grade de portas e Pedestal; Enter continua funcionando.
 - [ ] Nenhum toque confirma duas vezes, reabre painel ou ataca por trás; segurar J não repete.
 - Notas:
+
+## Save e checkpoint (T-049) — roteiro em [playtest-save-checkpoint.md](playtest-save-checkpoint.md)
+- [ ] Salvar e sair na sala 6 e Continuar retoma na sala 6; Esc não abre pausa em combate.
+- [ ] Derrota em Memória volta à sala 3 com a Origem intacta; XP/nível voltam; baú aberto não paga de novo; carta de baú não se perde nem duplica.
+- [ ] Poça de Tinta recuperável na sala da derrota, sem débito duplicado; começar do zero pede confirmação.
+- Notas:

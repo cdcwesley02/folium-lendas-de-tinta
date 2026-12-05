@@ -11,15 +11,24 @@ const BattleDecksScript = preload("res://scripts/rules/battle_decks.gd")
 const FighterScript = preload("res://scripts/rules/battle_fighter.gd")
 const EnemyAIScript = preload("res://scripts/battle/enemy_ai.gd")
 const SummaryScript = preload("res://scripts/explore/summary.gd")
+const ExploreScene: PackedScene = preload("res://scenes/explore/explore.tscn")
 const ChapterMapScript = preload("res://scripts/rules/chapter_map.gd")
 const ProfileScript = preload("res://scripts/rules/profile.gd")
+const RunSaveScript = preload("res://scripts/rules/run_save.gd")
+const ShopScript = preload("res://scripts/rules/shop.gd")
 const EXPLORE_SCENE_PATH: String = "res://scenes/explore/explore.tscn"
 const MAIN_MENU_SCENE_PATH: String = "res://scenes/menu/main_menu.tscn"
+const RUN_SAVE_TEST_PATH: String = "user://test_book_run.json"
 
 
 class MemoryProfile extends ProfileScript:
 	func save(_path: String = ProfileScript.DEFAULT_PATH) -> Error:
 		return OK
+
+
+class FailingProfile extends MemoryProfile:
+	func save(_path: String = ProfileScript.DEFAULT_PATH) -> Error:
+		return ERR_CANT_CREATE
 
 var _runner: SceneTree
 var _memory_profile: MemoryProfile
@@ -33,6 +42,10 @@ func _init(runner: SceneTree) -> void:
 
 func _new_memory_profile(balance: BalanceScript) -> MemoryProfile:
 	var source: ProfileScript = ProfileScript.new_default(balance)
+	return _copy_to_memory_profile(source)
+
+
+func _copy_to_memory_profile(source: ProfileScript) -> MemoryProfile:
 	var profile: MemoryProfile = MemoryProfile.new()
 	profile.collection = source.collection.duplicate(true)
 	profile.deck = source.deck.duplicate()
@@ -47,6 +60,7 @@ func _new_memory_profile(balance: BalanceScript) -> MemoryProfile:
 	profile.ink_puddle = source.ink_puddle.duplicate(true)
 	profile.domo_points = source.domo_points
 	profile.chapter1_done = source.chapter1_done
+	profile.book_run = source.book_run.duplicate(true)
 	return profile
 
 
@@ -224,11 +238,11 @@ func test_boss_defeat_restarts_map_with_full_health() -> void:
 	ExploreRunScript.player_hp = 9.0
 	ExploreRunScript.begin_battle(0)
 	ExploreRunScript.finish_battle(false, 0.0)
-	_runner.assert_eq(ExploreRunScript.room_number, 1, "Derrota do chefe volta a sala 1")
+	_runner.assert_eq(ExploreRunScript.room_number, 5, "Derrota volta a entrada da parte Destino")
 	_runner.assert_eq(ExploreRunScript.player_hp, 80.0, "Derrota do chefe restaura vida cheia")
 	_runner.assert_eq(ExploreRunScript.run_dp, 0, "Reinicio limpa ganhos temporarios da partida")
-	_runner.assert_eq(ExploreRunScript.chapter_map.current_room_id, 1, "Mapa reinicia na entrada")
-	_runner.assert_eq(ExploreRunScript.chapter_map.room_data(2)["state"], ChapterMapScript.State.DARK, "Mapa inteiro volta a escuro")
+	_runner.assert_eq(ExploreRunScript.chapter_map.current_room_id, 5, "Mapa volta ao checkpoint da parte")
+	_runner.assert_eq(ExploreRunScript.chapter_map.room_data(2)["state"], ChapterMapScript.State.VISITED, "Origem continua preservada")
 	_runner.assert_true(not ExploreRunScript.boss_room, "Reinicio limpa estado de chefe")
 
 func test_return_to_cleared_battle_does_not_restore_enemies_or_drop_a_card() -> void:
@@ -263,8 +277,8 @@ func test_defeat_resets_map_and_preserves_profile_progress_and_puddle_room_id() 
 	ExploreRunScript.begin_battle(0, Vector2(140.0, 220.0))
 	ExploreRunScript.register_defeat()
 	ExploreRunScript.finish_battle(false, 0.0)
-	_runner.assert_eq(ExploreRunScript.chapter_map.current_room_id, 1, "Derrota reinicia na sala 1")
-	_runner.assert_eq(ExploreRunScript.chapter_map.room_data(2)["state"], ChapterMapScript.State.DARK, "Mapa volta todo ao escuro")
+	_runner.assert_eq(ExploreRunScript.chapter_map.current_room_id, 5, "Derrota volta a entrada de Destino")
+	_runner.assert_eq(ExploreRunScript.chapter_map.room_data(2)["state"], ChapterMapScript.State.VISITED, "Salas limpas de Origem ficam visitadas")
 	_runner.assert_eq(profile.xp, 275, "XP do perfil continua")
 	_runner.assert_eq(profile.domo_points, 86, "DP do perfil continua")
 	_runner.assert_eq(profile.collection, collection_before, "Colecao continua")
@@ -365,6 +379,271 @@ func test_route_history_is_room_list_and_records_visited_branch_order() -> void:
 	_runner.assert_eq(ExploreRunScript.route_history, ["Sala 1 Batalha", "Sala 2 Tesouro", "Sala 4 Descanso", "Sala 5 Batalha", "Sala 8 Batalha", "Sala 9 Chefe"], "Resumo guarda caminho pela ramificacao")
 	_runner.assert_eq(ExploreRunScript.route_name, ", ".join(ExploreRunScript.route_history), "Resumo recebe lista legivel de salas")
 
+
+func test_continue_saves_and_restores_current_room_and_checkpoint_from_temp_file() -> void:
+	_remove_run_save_test_file()
+	var balance: BalanceScript = BalanceScript.new()
+	var profile: ProfileScript = ProfileScript.new_default(balance)
+	profile.xp = 45
+	profile.ink_wallet = 27
+	ProfileScript._shared_instance = profile
+	ExploreRunScript.start(balance)
+	_complete_battle_room(80.0)
+	_enter_map_room_by_id(2, DoorCardScript.RoomType.BATTLE)
+	_complete_battle_room(80.0)
+	_enter_map_room_by_id(3, DoorCardScript.RoomType.BATTLE)
+	_complete_battle_room(80.0)
+	_enter_map_room_by_id(6, DoorCardScript.RoomType.BATTLE)
+	ExploreRunScript.defeated_enemy_ids = [0]
+	ExploreRunScript.chest_opened = true
+	ExploreRunScript.chest_color = 2
+	ExploreRunScript.boxes_remaining = 1
+	ExploreRunScript.rest_used = true
+	ExploreRunScript.room_complete = true
+	ExploreRunScript.run_xp = 36
+	ExploreRunScript.run_ink = 12
+	ExploreRunScript.run_dp = 7
+	ExploreRunScript.run_cards = ["Porta Tesouro"]
+	ExploreRunScript._persist_current_room()
+	var shop_rng: RandomNumberGenerator = RandomNumberGenerator.new()
+	shop_rng.seed = 190
+	var saved_shop: ShopScript = ShopScript.new(shop_rng, balance)
+	saved_shop.stock = [2, 5]
+	ExploreRunScript.shop_by_room[6] = saved_shop
+	ExploreRunScript.player_hp = 53.0
+	_runner.assert_eq(ExploreRunScript.save_book_run(RUN_SAVE_TEST_PATH), OK, "Grava tentativa no arquivo temporario")
+	var loaded: ProfileScript = ProfileScript.load(RUN_SAVE_TEST_PATH, balance)
+	_runner.assert_true(RunSaveScript.validate(loaded.book_run), "Bloco salvo continua valido")
+	var memory_loaded: MemoryProfile = _copy_to_memory_profile(loaded)
+	ProfileScript._shared_instance = memory_loaded
+	ExploreRunScript.active = false
+	_runner.assert_true(ExploreRunScript.restore_book_run(balance), "Continua a tentativa salva")
+	_runner.assert_eq(ExploreRunScript.chapter_map.current_room_id, 6, "Retoma na segunda sala de Memoria")
+	_runner.assert_eq(ExploreRunScript.player_hp, 53.0, "Vida do jogador e restaurada")
+	_runner.assert_eq(ProfileScript.shared().xp, 45, "XP do perfil continua igual")
+	_runner.assert_eq(ProfileScript.shared().ink_wallet, 27, "Tinta do perfil continua igual")
+	_runner.assert_true(ExploreRunScript.chapter_map.room_data(1)["cleared"], "Mapa preserva salas limpas ao continuar")
+	var room_six: Dictionary = ExploreRunScript.chapter_map.room_content(6)
+	_runner.assert_eq(room_six["defeated_enemy_ids"], [0], "Estado dos inimigos e restaurado")
+	_runner.assert_eq(room_six["chest_color"], 2, "Cor do bau e restaurada")
+	_runner.assert_true(room_six["chest_opened"], "Bau aberto e restaurado")
+	_runner.assert_eq(room_six["boxes_remaining"], 1, "Caixas restantes sao restauradas")
+	_runner.assert_true(room_six["rest_used"], "Descanso usado e restaurado")
+	_runner.assert_true(room_six["cleared"], "Sala limpa e restaurada")
+	_runner.assert_eq(ExploreRunScript.run_xp, 36, "Contador de XP e restaurado")
+	_runner.assert_eq(ExploreRunScript.run_ink, 12, "Contador de Tinta e restaurado")
+	_runner.assert_eq(ExploreRunScript.run_dp, 7, "Contador de DP e restaurado")
+	_runner.assert_eq(ExploreRunScript.run_cards, ["Porta Tesouro"], "Cartas do resumo sao restauradas")
+	_runner.assert_eq(ExploreRunScript.shop_by_room[6].stock, [2, 5], "Estoque da loja e salvo por sala")
+	_runner.assert_eq(ExploreRunScript.checkpoint["part_id"], "Memoria", "Checkpoint de Memoria e carregado")
+	_runner.assert_eq(ExploreRunScript.door_hand.to_array().size(), loaded.book_run["hand"].size(), "Mao com origem das cartas e restaurada")
+	_runner.assert_eq(ExploreRunScript.door_hand.cards()[0].origin_id, loaded.book_run["hand"][0]["origin_id"], "Origem da carta permanece")
+	_runner.assert_eq(ExploreRunScript.previous_room_id, 3, "Porta de entrada da sala salva e restaurada")
+	ExploreRunScript.begin_battle(0, Vector2(140.0, 220.0))
+	ExploreRunScript.register_defeat()
+	ExploreRunScript.finish_battle(false, 0.0)
+	_runner.assert_eq(ExploreRunScript.chapter_map.current_room_id, 3, "Perder depois de Continuar volta ao checkpoint")
+	_runner.assert_eq(ExploreRunScript.room_number, 3, "Sala ativa acompanha o checkpoint restaurado")
+	_runner.assert_eq(memory_loaded.ink_puddle["room"], 6, "Derrota depois do reload cria a poça na sala correta")
+	_remove_run_save_test_file()
+	ProfileScript._shared_instance = _memory_profile
+
+
+func test_defeat_returns_to_part_checkpoint_and_reverts_xp_together() -> void:
+	var balance: BalanceScript = BalanceScript.new()
+	var profile: MemoryProfile = _new_memory_profile(balance)
+	profile.xp = 70
+	profile.ink_wallet = 40
+	profile.ink_puddle = {"room": 1, "x": 4.0, "y": 5.0, "amount": 3}
+	ProfileScript._shared_instance = profile
+	ExploreRunScript.start(balance)
+	_complete_battle_room(80.0)
+	_enter_map_room_by_id(2, DoorCardScript.RoomType.BATTLE)
+	_complete_battle_room(80.0)
+	_enter_map_room_by_id(3, DoorCardScript.RoomType.BATTLE)
+	_runner.assert_eq(ExploreRunScript.checkpoint["part_id"], "Memoria", "Entrada da sala 3 cria checkpoint de Memoria")
+	_complete_battle_room(80.0)
+	_enter_map_room_by_id(6, DoorCardScript.RoomType.BATTLE)
+	profile.xp = 155
+	profile.level = 2
+	profile.hp_upgrades = 1
+	profile.domo_points = 86
+	ExploreRunScript.run_xp += 85
+	ExploreRunScript.player_hp = 18.0
+	ExploreRunScript.begin_battle(0, Vector2(140.0, 220.0))
+	ExploreRunScript.register_defeat()
+	ExploreRunScript.finish_battle(false, 0.0)
+	_runner.assert_eq(ExploreRunScript.chapter_map.current_room_id, 3, "Derrota volta a entrada de Memoria")
+	_runner.assert_eq(ExploreRunScript.chapter_map.room_data(1)["cleared"], true, "Origem continua limpa")
+	_runner.assert_eq(ExploreRunScript.chapter_map.room_data(2)["cleared"], true, "Origem preserva a segunda sala limpa")
+	_runner.assert_eq(profile.xp, 70, "XP volta ao checkpoint")
+	_runner.assert_eq(profile.level, 1, "Nivel ganho depois do checkpoint tambem volta")
+	_runner.assert_eq(profile.hp_upgrades, 0, "Melhoria ganha depois do checkpoint tambem volta")
+	_runner.assert_eq(ExploreRunScript.run_xp, 0, "Ganhos desfeitos nao acumulam")
+	_runner.assert_eq(profile.ink_puddle["room"], 6, "Poça aparece na sala da derrota")
+	var expected_loss: int = floori(40.0 * float(balance.get_value("ink.lost_on_death")))
+	_runner.assert_eq(profile.ink_wallet, 40 - expected_loss, "Perda de Tinta e calculada uma vez sobre a carteira do checkpoint")
+	_runner.assert_eq(profile.ink_puddle["amount"], expected_loss, "A regra de slot único substitui a poça preexistente (provisório)")
+	_runner.assert_eq(profile.domo_points, 86, "DP permanente ganho na tentativa permanece")
+	ProfileScript._shared_instance = _memory_profile
+
+
+func test_alternate_part_entry_does_not_reveal_canonical_room_on_live_map() -> void:
+	var balance: BalanceScript = BalanceScript.new()
+	ExploreRunScript.start(balance)
+	_complete_battle_room(80.0)
+	_enter_map_room_by_id(2, DoorCardScript.RoomType.BATTLE)
+	_complete_battle_room(80.0)
+	_enter_map_room_by_id(3, DoorCardScript.RoomType.BATTLE)
+	_complete_battle_room(80.0)
+	_enter_map_room_by_id(6, DoorCardScript.RoomType.BATTLE)
+	_complete_battle_room(80.0)
+	_enter_map_room_by_id(8, DoorCardScript.RoomType.BATTLE)
+	_runner.assert_eq(ExploreRunScript.checkpoint["part_id"], "Destino", "Entrada alternativa em Destino cria checkpoint canonico")
+	_runner.assert_eq(ExploreRunScript.chapter_map.room_data(5)["state"], ChapterMapScript.State.DARK, "Checkpoint nao revela a sala 5 no mapa vivo")
+	_runner.assert_true(not ExploreRunScript.enter_visited_room(5), "Sala 5 ainda exige carta para ser aberta")
+
+
+func test_chest_card_survives_second_defeat_after_being_returned() -> void:
+	var balance: BalanceScript = BalanceScript.new()
+	var profile: MemoryProfile = _new_memory_profile(balance)
+	ProfileScript._shared_instance = profile
+	ExploreRunScript.start(balance)
+	_complete_battle_room(80.0)
+	_enter_map_room_by_id(2, DoorCardScript.RoomType.BATTLE)
+	_complete_battle_room(80.0)
+	_enter_map_room_by_id(3, DoorCardScript.RoomType.TREASURE)
+	ExploreRunScript.complete_treasure()
+	var chest_card: DoorCardScript = null
+	for card: DoorCardScript in ExploreRunScript.door_hand.cards():
+		if card.origin_id == "room:3:chest":
+			chest_card = card
+	_runner.assert_true(chest_card != null, "Baú concede carta identificada")
+	ExploreRunScript.enter_revealed_room(6, DoorCardScript.RoomType.BATTLE, "", chest_card.origin_id)
+	ExploreRunScript.begin_battle(0)
+	ExploreRunScript.register_defeat()
+	ExploreRunScript.finish_battle(false, 0.0)
+	var spent_room: int = -99
+	for record: Dictionary in ExploreRunScript.chest_cards:
+		if str(record.get("origin_id", "")) == "room:3:chest":
+			spent_room = int(record.get("spent_room", -99))
+	_runner.assert_eq(spent_room, -1, "Devolver carta limpa o destino da porta anterior")
+	var next_battle_card: DoorCardScript = null
+	for card: DoorCardScript in ExploreRunScript.door_hand.cards():
+		if card.room_type == DoorCardScript.RoomType.BATTLE and card.origin_id != "room:3:chest":
+			next_battle_card = card
+	if next_battle_card == null:
+		next_battle_card = DoorCardScript.new(DoorCardScript.RoomType.BATTLE)
+		ExploreRunScript.door_hand.add(next_battle_card)
+	ExploreRunScript.door_hand.remove(next_battle_card)
+	ExploreRunScript.enter_revealed_room(6, DoorCardScript.RoomType.BATTLE, "", next_battle_card.origin_id)
+	_complete_battle_room(80.0)
+	var room_eight_card: DoorCardScript = _find_card(DoorCardScript.RoomType.BATTLE)
+	if room_eight_card != null and room_eight_card.origin_id == "room:3:chest":
+		room_eight_card = null
+	if room_eight_card == null:
+		room_eight_card = DoorCardScript.new(DoorCardScript.RoomType.BATTLE)
+		ExploreRunScript.door_hand.add(room_eight_card)
+	ExploreRunScript.door_hand.remove(room_eight_card)
+	ExploreRunScript.enter_revealed_room(8, DoorCardScript.RoomType.BATTLE, "", room_eight_card.origin_id)
+	ExploreRunScript.begin_battle(0)
+	ExploreRunScript.register_defeat()
+	ExploreRunScript.finish_battle(false, 0.0)
+	var chest_card_still_held: bool = false
+	for card: DoorCardScript in ExploreRunScript.door_hand.cards():
+		chest_card_still_held = chest_card_still_held or card.origin_id == "room:3:chest"
+	_runner.assert_true(chest_card_still_held, "Segunda derrota preserva carta de baú ainda na mão")
+	ProfileScript._shared_instance = _memory_profile
+
+
+func test_post_checkpoint_chest_card_returns_when_its_door_is_undone() -> void:
+	var balance: BalanceScript = BalanceScript.new()
+	var profile: MemoryProfile = _new_memory_profile(balance)
+	ProfileScript._shared_instance = profile
+	ExploreRunScript.start(balance)
+	_complete_battle_room(80.0)
+	_enter_map_room_by_id(2, DoorCardScript.RoomType.BATTLE)
+	_complete_battle_room(80.0)
+	_enter_map_room_by_id(3, DoorCardScript.RoomType.TREASURE)
+	_runner.assert_eq(ExploreRunScript.checkpoint["part_id"], "Memoria", "Entrada da parte registra checkpoint antes do baú")
+	_runner.assert_true(ExploreRunScript.complete_treasure(), "Baú concede uma carta única")
+	var chest_card: DoorCardScript = null
+	for card: DoorCardScript in ExploreRunScript.door_hand.cards():
+		if card.origin_id == "room:3:chest":
+			chest_card = card
+	_runner.assert_true(chest_card != null, "Carta registra a origem do baú")
+	_runner.assert_true(ExploreRunScript.enter_revealed_room(6, chest_card.room_type, "", chest_card.origin_id), "Carta do baú abre sala 6")
+	ExploreRunScript.begin_battle(0)
+	ExploreRunScript.register_defeat()
+	ExploreRunScript.finish_battle(false, 0.0)
+	_runner.assert_eq(ExploreRunScript.chapter_map.current_room_id, 3, "Rollback volta à entrada de Memoria")
+	_runner.assert_true(ExploreRunScript.chest_opened, "Baú permanece aberto")
+	var recovered: bool = false
+	for card: DoorCardScript in ExploreRunScript.door_hand.cards():
+		recovered = recovered or card.origin_id == "room:3:chest"
+	_runner.assert_true(recovered, "Carta gasta na porta desfeita volta à mão")
+	_runner.assert_true(not ExploreRunScript.complete_treasure(), "Baú aberto não paga de novo")
+	_runner.assert_true(ExploreRunScript.chapter_map.room_data(3)["cleared"], "Baú persistente também conclui a sala")
+	ProfileScript._shared_instance = _memory_profile
+
+
+func test_failed_save_keeps_previous_run_and_displays_error_in_pause() -> void:
+	_remove_run_save_test_file()
+	var balance: BalanceScript = BalanceScript.new()
+	var source: ProfileScript = ProfileScript.new_default(balance)
+	ProfileScript._shared_instance = source
+	ExploreRunScript.start(balance)
+	_runner.assert_eq(ExploreRunScript.save_book_run(RUN_SAVE_TEST_PATH), OK, "Cria um slot anterior valido")
+	var saved: ProfileScript = ProfileScript.load(RUN_SAVE_TEST_PATH, balance)
+	var failing: FailingProfile = FailingProfile.new()
+	var copied: MemoryProfile = _copy_to_memory_profile(saved)
+	failing.collection = copied.collection
+	failing.deck = copied.deck
+	failing.discovered_combos = copied.discovered_combos
+	failing.level = copied.level
+	failing.xp = copied.xp
+	failing.hp_upgrades = copied.hp_upgrades
+	failing.card_point_upgrades = copied.card_point_upgrades
+	failing.damage_upgrades = copied.damage_upgrades
+	failing.pending_levels = copied.pending_levels
+	failing.ink_wallet = copied.ink_wallet
+	failing.ink_puddle = copied.ink_puddle
+	failing.domo_points = copied.domo_points
+	failing.chapter1_done = copied.chapter1_done
+	failing.book_run = saved.book_run.duplicate(true)
+	var previous_run: Dictionary = failing.book_run.duplicate(true)
+	ProfileScript._shared_instance = failing
+	var explore: Control = ExploreScene.instantiate() as Control
+	_runner.root.add_child(explore)
+	explore.call("_open_pause_panel")
+	explore.call("_save_and_exit")
+	_runner.assert_eq(failing.book_run, previous_run, "Falha não troca o último save valido")
+	_runner.assert_true(not str(explore.get("_pause_status").text).is_empty(), "Painel exibe a falha sem procurar um nó inexistente")
+	_runner.assert_true(ExploreRunScript.active, "Falha mantém o jogador na exploração")
+	explore.free()
+	_remove_run_save_test_file()
+	ProfileScript._shared_instance = _memory_profile
+	ExploreRunScript.active = false
+
+
+func test_unique_last_enemy_drop_does_not_return_after_checkpoint_retry() -> void:
+	var balance: BalanceScript = BalanceScript.new()
+	ExploreRunScript.start(balance)
+	var initial_hand: int = ExploreRunScript.door_hand.size()
+	_complete_battle_room(80.0)
+	_runner.assert_eq(ExploreRunScript.door_hand.size(), initial_hand + 1, "Primeira queda concede uma carta")
+	ExploreRunScript.begin_battle(0)
+	ExploreRunScript.register_defeat()
+	ExploreRunScript.finish_battle(false, 0.0)
+	_runner.assert_eq(ExploreRunScript.door_hand.size(), initial_hand, "Mão volta ao checkpoint")
+	_complete_battle_room(80.0)
+	_runner.assert_eq(ExploreRunScript.door_hand.size(), initial_hand, "Id único da queda impede carta repetida")
+
+
+func _remove_run_save_test_file() -> void:
+	if FileAccess.file_exists(RUN_SAVE_TEST_PATH):
+		DirAccess.remove_absolute(ProjectSettings.globalize_path(RUN_SAVE_TEST_PATH))
+
 func _complete_battle_room(hp_after_battle: float) -> void:
 	for enemy_id: int in range(ExploreRunScript.enemy_total):
 		ExploreRunScript.begin_battle(enemy_id)
@@ -396,7 +675,7 @@ func _enter_map_room_by_id(room_id: int, room_type: int) -> bool:
 	_runner.assert_true(destination is Dictionary, "Carta confirma o destino escolhido")
 	if destination is not Dictionary:
 		return false
-	return ExploreRunScript.enter_revealed_room(room_id, int(destination["room_type"]))
+	return ExploreRunScript.enter_revealed_room(room_id, int(destination["room_type"]), "", card.origin_id)
 
 func _enter_next_map_room_using_available_card(room_id: int) -> bool:
 	var cards: Array[DoorCardScript] = ExploreRunScript.door_hand.cards()

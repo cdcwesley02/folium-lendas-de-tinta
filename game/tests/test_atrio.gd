@@ -24,7 +24,12 @@ var _balance: BalanceScript
 func _init(runner: SceneTree) -> void:
 	_runner = runner
 	_balance = BalanceScript.new()
-	ProfileScript._shared_instance = ProfileScript.new_default(_balance)
+	var source: ProfileScript = ProfileScript.new_default(_balance)
+	var profile: MemoryProfile = MemoryProfile.new()
+	profile.collection = source.collection.duplicate(true)
+	profile.deck = source.deck.duplicate()
+	profile.discovered_combos = source.discovered_combos.duplicate()
+	ProfileScript._shared_instance = profile
 
 
 func test_pedestal_reach_and_floor_bounds() -> void:

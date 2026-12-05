@@ -47,6 +47,8 @@ var _door_panel: DoorPanel
 var _door_gesture: DoorGestureScript
 var _shop_panel: Control
 var _map_panel: Control
+var _pause_panel: Control
+var _pause_status: Label
 var _chapter_map: ChapterMapScript
 var _selected_map_room_id: int = -1
 var _door_skip_triggered: bool = false
@@ -121,6 +123,8 @@ func _input(event: InputEvent) -> void:
 
 
 func _physics_process(delta: float) -> void:
+	if is_instance_valid(_pause_panel):
+		return
 	if _door_skip_triggered:
 		_door_skip_triggered = false
 		return
@@ -585,7 +589,9 @@ func _confirm_door(destination: Dictionary) -> void:
 
 
 func _complete_revealed_door(target_room_id: int, destination: Dictionary) -> void:
-	if not ExploreRunScript.enter_revealed_room(target_room_id, int(destination["room_type"]), str(destination.get("card_name", ""))):
+	if not ExploreRunScript.enter_revealed_room(
+		target_room_id, int(destination["room_type"]), str(destination.get("card_name", "")), str(destination.get("origin_id", ""))
+	):
 		ExploreRunScript.notice = "NÃ£o foi possÃ­vel entrar na sala escolhida."
 	_build_room()
 	_apply_door_protection()
@@ -657,8 +663,76 @@ func _unhandled_input(event: InputEvent) -> void:
 		_map_panel.queue_free()
 		_map_panel = null
 		return
+	if event.is_action_pressed("ui_cancel") and is_instance_valid(_pause_panel):
+		_close_pause_panel()
+		get_viewport().set_input_as_handled()
+		return
 	if event.is_action_pressed("ui_cancel") and is_instance_valid(_door_panel):
 		_door_panel._cancel_selection()
 		var viewport: Viewport = get_viewport()
 		if viewport != null:
 			viewport.set_input_as_handled()
+		return
+	if event.is_action_pressed("ui_cancel"):
+		if is_instance_valid(_shop_panel) or is_instance_valid(_door_panel) or is_instance_valid(_map_panel):
+			return
+		if is_instance_valid(_door_gesture) and _door_gesture.is_active():
+			return
+		if ExploreRunScript.active and not ExploreRunScript.defeat_summary_pending:
+			get_viewport().set_input_as_handled()
+			_open_pause_panel()
+
+
+func _open_pause_panel() -> void:
+	if is_instance_valid(_pause_panel):
+		return
+	var overlay: ColorRect = ColorRect.new()
+	overlay.name = "PausePanel"
+	overlay.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	overlay.color = Color(0.0, 0.0, 0.0, 0.7)
+	overlay.mouse_filter = Control.MOUSE_FILTER_STOP
+	add_child(overlay)
+	var panel: PanelContainer = PanelContainer.new()
+	panel.set_anchors_preset(Control.PRESET_CENTER)
+	panel.offset_left = -180.0
+	panel.offset_top = -90.0
+	panel.offset_right = 180.0
+	panel.offset_bottom = 90.0
+	overlay.add_child(panel)
+	var content: VBoxContainer = VBoxContainer.new()
+	content.add_theme_constant_override("separation", 12)
+	panel.add_child(content)
+	var heading: Label = Label.new()
+	heading.text = "Pausa"
+	heading.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	content.add_child(heading)
+	var continue_button: Button = Button.new()
+	continue_button.text = "Continuar"
+	continue_button.pressed.connect(_close_pause_panel)
+	content.add_child(continue_button)
+	var save_button: Button = Button.new()
+	save_button.text = "Salvar e sair"
+	save_button.pressed.connect(_save_and_exit)
+	content.add_child(save_button)
+	_pause_status = Label.new()
+	_pause_status.name = "SaveStatus"
+	_pause_status.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	content.add_child(_pause_status)
+	_pause_panel = overlay
+	continue_button.call_deferred("grab_focus")
+
+
+func _close_pause_panel() -> void:
+	if is_instance_valid(_pause_panel):
+		_pause_panel.queue_free()
+		_pause_panel = null
+
+
+func _save_and_exit() -> void:
+	var error: Error = ExploreRunScript.save_book_run()
+	if error != OK:
+		if is_instance_valid(_pause_status):
+			_pause_status.text = "Não foi possível salvar. Tente novamente."
+		return
+	ExploreRunScript.active = false
+	get_tree().change_scene_to_file(MAIN_MENU_SCENE_PATH)

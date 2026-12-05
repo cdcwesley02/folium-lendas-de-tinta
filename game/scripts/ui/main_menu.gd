@@ -7,9 +7,11 @@ const DECK_MENU_SCENE: String = "res://scenes/menu/deck_menu.tscn"
 const COMBO_BOOK_SCENE: String = "res://scenes/menu/combo_book.tscn"
 const BalanceScript = preload("res://scripts/rules/balance.gd")
 const ProfileScript = preload("res://scripts/rules/profile.gd")
+const ExploreRunScript = preload("res://scripts/explore/explore_run.gd")
 const DeckBuilderScript = preload("res://scripts/rules/deck_builder.gd")
 const DeckMenuScript = preload("res://scripts/ui/deck_menu.gd")
 const BookEntryScript = preload("res://scripts/rules/book_entry.gd")
+const RunSaveScript = preload("res://scripts/rules/run_save.gd")
 const ATRIO_SCENE: String = "res://scenes/atrio/atrio.tscn"
 
 static var last_focus: StringName = &""
@@ -19,19 +21,25 @@ static var last_focus: StringName = &""
 @onready var _deck_button: Button = $Center/Content/Deck
 @onready var _combo_book_button: Button = $Center/Content/ComboBook
 @onready var _atrio_button: Button = $Center/Content/Atrio
+@onready var _continue_button: Button = $Center/Content/Continue
 
 
 static func focus_target(last_focus_name: StringName, available_names: Array[StringName]) -> StringName:
 	return last_focus_name if available_names.has(last_focus_name) else &"Battle"
 
 
-static func available_focus_names() -> Array[StringName]:
-	return [&"Battle", &"Explore", &"Deck", &"ComboBook", &"Atrio"]
+static func available_focus_names(has_continue: bool = false) -> Array[StringName]:
+	var names: Array[StringName] = [&"Battle", &"Explore", &"Deck", &"ComboBook", &"Atrio"]
+	if has_continue:
+		names.insert(1, &"Continue")
+	return names
 
 
 func _ready() -> void:
 	_battle_button.pressed.connect(_start_battle)
 	_explore_button.pressed.connect(_start_chapter)
+	_continue_button.visible = RunSaveScript.validate(ProfileScript.shared().book_run)
+	_continue_button.pressed.connect(_continue_chapter)
 	if ProfileScript.shared().chapter1_done:
 		_explore_button.text = "Cap" + String.chr(237) + "tulo 1 conclu" + String.chr(237) + "do (jogar novamente)"
 	else:
@@ -39,7 +47,7 @@ func _ready() -> void:
 	_deck_button.pressed.connect(_open_deck_menu)
 	_combo_book_button.pressed.connect(_open_scene.bind(COMBO_BOOK_SCENE))
 	_atrio_button.pressed.connect(_open_atrio)
-	var available_names: Array[StringName] = available_focus_names()
+	var available_names: Array[StringName] = available_focus_names(_continue_button.visible)
 	var target_name: StringName = focus_target(last_focus, available_names)
 	(get_node("Center/Content/%s" % String(target_name)) as Button).grab_focus()
 
@@ -50,11 +58,38 @@ func _open_scene(path: String) -> void:
 
 
 func _start_chapter() -> void:
+	if RunSaveScript.validate(ProfileScript.shared().book_run):
+		var confirmation: ConfirmationDialog = ConfirmationDialog.new()
+		confirmation.dialog_text = "Começar do zero apaga só a tentativa salva do livro. Perfil, coleção e conquistas permanentes ficam."
+		confirmation.confirmed.connect(_confirm_start_over)
+		add_child(confirmation)
+		confirmation.popup_centered()
+		return
+	_begin_new_chapter()
+
+
+func _confirm_start_over() -> void:
+	var profile: Profile = ProfileScript.shared()
+	profile.book_run.clear()
+	if profile.save() != OK:
+		return
+	_begin_new_chapter()
+
+
+func _begin_new_chapter() -> void:
 	last_focus = &"Explore"
 	BookEntryScript.enter_from_menu()
 	var dialogue_script: Script = load("res://scripts/story/dialogue.gd")
 	dialogue_script.call("configure", ["opening", "domovoi_intro"], EXPLORE_SCENE, false)
 	get_tree().change_scene_to_file(DIALOGUE_SCENE)
+
+
+func _continue_chapter() -> void:
+	var balance: Balance = BalanceScript.new()
+	if ExploreRunScript.restore_book_run(balance):
+		BookEntryScript.via_atrio = false
+		last_focus = &"Continue"
+		get_tree().change_scene_to_file("res://scenes/explore/explore.tscn")
 
 
 func _open_atrio() -> void:

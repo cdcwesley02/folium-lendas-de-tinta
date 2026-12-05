@@ -56,7 +56,7 @@ func test_explore_run_tracks_routes_and_defeat_snapshot_before_reset() -> void:
 	_runner.assert_eq(ExploreRunScript.last_summary["outcome"], "defeat", "Derrota guarda snapshot")
 	_runner.assert_eq(ExploreRunScript.last_summary["end_room_id"], 5, "Snapshot guarda sala final real")
 	_runner.assert_eq(ExploreRunScript.last_summary["entries"].size(), 5, "Snapshot mantém primeira abertura")
-	_runner.assert_eq(ExploreRunScript.route_log.entries.size(), 1, "Reinício cria log só com sala inicial")
+	_runner.assert_eq(ExploreRunScript.route_log.entries.size(), 4, "Rollback mantém o log do checkpoint da parte")
 	_runner.assert_true(ExploreRunScript.defeat_summary_pending, "Resumo de derrota fica pendente")
 	var old_snapshot: Dictionary = ExploreRunScript.last_summary.duplicate(true)
 	ExploreRunScript.start(balance)

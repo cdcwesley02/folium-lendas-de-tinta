@@ -41,6 +41,36 @@ func is_empty() -> bool:
 	return _cards.is_empty()
 
 
+func clear() -> void:
+	_cards.clear()
+
+
+func to_array() -> Array[Dictionary]:
+	var result: Array[Dictionary] = []
+	for card: DoorCardScript in _cards:
+		result.append({"room_type": int(card.room_type), "origin_id": card.origin_id})
+	return result
+
+
+func load_array(value: Array) -> bool:
+	var restored: Array[DoorCardScript] = []
+	for item: Variant in value:
+		if not item is Dictionary or not _is_whole_number(item.get("room_type")) or int(item["room_type"]) < 0 or int(item["room_type"]) > 3:
+			return false
+		var card: DoorCardScript = DoorCardScript.new(int(item["room_type"]))
+		var origin: Variant = item.get("origin_id", "")
+		if not origin is String:
+			return false
+		card.origin_id = origin
+		restored.append(card)
+	_cards = restored
+	return true
+
+
+func _is_whole_number(value: Variant) -> bool:
+	return (value is int or value is float) and is_finite(float(value)) and float(value) == floorf(float(value))
+
+
 func contains(card: DoorCardScript) -> bool:
 	return card != null and _cards.has(card)
 

@@ -70,6 +70,7 @@ static func confirm_entry(hand: DoorHandScript, door: DoorScript, entry: Diction
 	var destination: Variant = door.confirm(card, boss_route)
 	if destination != null:
 		destination["card_name"] = card.room_name()
+		destination["origin_id"] = card.origin_id
 	return destination
 
 

@@ -3,6 +3,7 @@ extends RefCounted
 
 const BalanceScript = preload("res://scripts/rules/balance.gd")
 const CardScript = preload("res://scripts/rules/card.gd")
+const RunSaveScript = preload("res://scripts/rules/run_save.gd")
 const DEFAULT_PATH: String = "user://profile.json"
 const COMBO_NAMES: Array[String] = ["folium", "atramentum", "tempestas", "finis", "vacuum"]
 
@@ -21,6 +22,7 @@ var ink_wallet: int = 0
 var ink_puddle: Dictionary = {}
 var domo_points: int = 0
 var chapter1_done: bool = false
+var book_run: Dictionary = {}
 
 
 static func shared() -> Profile:
@@ -56,6 +58,7 @@ func to_dict() -> Dictionary:
 		"ink_puddle": ink_puddle.duplicate(),
 		"domo_points": domo_points,
 		"chapter1_done": chapter1_done,
+		"book_run": book_run.duplicate(true) if RunSaveScript.validate(book_run) else {},
 	}
 
 
@@ -118,6 +121,8 @@ static func from_dict(data: Dictionary) -> Profile:
 	profile.ink_puddle = puddle_value
 	profile.domo_points = int(domo_points_value)
 	profile.chapter1_done = chapter1_done_value
+	var saved_run: Variant = data.get("book_run", {})
+	profile.book_run = RunSaveScript.decode(saved_run)
 	for combo_name: Variant in combo_names:
 		if not combo_name is String or not profile.discover(combo_name):
 			return null

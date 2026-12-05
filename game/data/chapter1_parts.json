@@ -1,0 +1,10 @@
+{
+  "provisional": true,
+  "note": "Distribuicao temporaria aprovada para T-049; nao bloqueia portas.",
+  "parts": [
+    {"id": "Origem", "entry_room": 1, "rooms": [1, 2]},
+    {"id": "Memoria", "entry_room": 3, "rooms": [3, 6]},
+    {"id": "Caminho", "entry_room": 4, "rooms": [4, 7]},
+    {"id": "Destino", "entry_room": 5, "rooms": [5, 8, 9]}
+  ]
+}

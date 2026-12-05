@@ -1,6 +1,6 @@
 # Folium: Lendas de Tinta — status
 
-**Data:** 2026-12-05 (revisado após a Etapa 0 da nova direção) · **Branch:** `main` · **Base:** `47dc4df` mais o T-048, commitado em seguida; o hash final é o commit `T-048` em `main`.
+**Data:** 2026-12-05 (revisado após a Etapa 0 da nova direção) · **Branch:** `main` · **Base:** `69ce264` mais o T-049, commitado em seguida; o hash final é o commit `T-049` em `main`.
 **Legenda:** *publicado* = no GitHub · *local* = só nesta máquina (este arquivo, até o commit) · *planejado* = só em cartão, sem código.
 
 ## 1. Visão do jogo
@@ -41,14 +41,15 @@ Jogo de cartas em tempo real para PC (Godot 4, GDScript), no estilo de Kingdom H
 - **Átrio mínimo (T-046):** novo botão "Átrio (teste)" no menu abre uma sala onde o personagem anda até um Pedestal; interagir (J ou A) mostra a opção "Livro do Curupira", que inicia o Capítulo 1 como hoje. O resumo oferece "Voltar ao Átrio" (na derrota continua "Tentar de novo"); entrar de novo começa uma partida nova. A entrada direta pelo botão "Capítulo 1" continua, com "Voltar ao menu", para comparar os dois caminhos.
 - **Um combo por vez (T-047):** depois de lançar um combo, apertar K de novo não corta mais o combo anterior: o jogador fica "ocupado" da subida até o fim do golpe e da permanência das cartas (liberação pelo fim real, sem atraso fixo). Dá para guardar as próximas cartas nos slots, mas o próximo combo só sobe com um novo toque em K depois do fim. Carta única (J), combos do inimigo, dano e choque não mudaram.
 - **J e A confirmam nos menus (T-048):** o botão de ataque (J no teclado, A no controle) confirma a opção em foco no menu principal, Montar deck, Caderno de combos, resumo, subida de nível e loja; Enter e Espaço continuam. Uma guarda compartilhada impede que o mesmo toque confirme duas vezes, reabra um painel ou vire ataque na cena seguinte; soltar e apertar de novo funciona. Regras de jogo não mudaram.
-- **Último cartão concluído:** [T-048](tarefas/T-048.md). Cartões T-001 a T-048 estão `concluido`.
+- **Save e checkpoint (T-049):** Esc fora do combate abre a pausa com Continuar e Salvar e sair; Salvar e sair grava a tentativa (bloco `book_run` no perfil) e vai ao menu, e o botão Continuar retoma na mesma sala. Na derrota, Tentar de novo volta ao checkpoint da entrada da parte atual (XP, nível, melhorias, Tinta e mão voltam; salas limpas, baús abertos e recompensas únicas ficam; carta de baú não se perde nem duplica; poça de Tinta com um só débito). Começar do zero com save pede confirmação e só apaga a tentativa. Partes provisórias (Origem 1–2, Memória 3 e 6, Caminho 4 e 7, Destino 5, 8 e 9), sem travas de porta nem Pedestal de progressão. Save antigo carrega normalmente.
+- **Último cartão concluído:** [T-049](tarefas/T-049.md). Cartões T-001 a T-049 estão `concluido`.
 - **Abrir:** abrir `game/project.godot` no Godot 4.x e apertar F5 (abre o menu inicial). Teclado: WASD move, J ataca/recarrega, U/O giram, K guarda e, com 3 guardadas, joga o combo. Controle: A, LB/RB, B.
-- **Testes:** comando em [docs/arquitetura.md](docs/arquitetura.md). **Não rodados agora:** o resultado vem do registro do cartão T-048 (173 testes passando, conferido pelo Revisor).
+- **Testes:** comando em [docs/arquitetura.md](docs/arquitetura.md). **Não rodados agora:** o resultado vem do registro do cartão T-049 (186 testes passando, conferido pelo Revisor).
 
 ## 3. Em andamento e próximo passo
 - **Etapa atual:** 4 (Capítulo 1 completo, com mapa fixo e a pena) **implementada e verificada tecnicamente pelo Revisor com combate simulado**: menu, rota com salas de batalha, tesouro, descanso e loja, XP e nível, Tinta e poça, DP, caixas e baús, Curupira e três textos de história provisórios. Falta o playtest do dono do projeto sobre sensação de jogo, dificuldade e economia. Roteiros (com mapa e pena): [docs/playtest-etapa4.md](docs/playtest-etapa4.md) e [docs/playtests-pendentes.md](docs/playtests-pendentes.md).
 - **Direção do protótipo (decidida pelo dono do projeto, 2026-12-05; nada implementado ainda):** próximo rumo é um "Átrio" de uma sala com um Pedestal que leva ao livro do Curupira (as nove salas atuais) e volta ao Átrio; o combo de três páginas passa a ser mostrado como três golpes, sem mudar dano nem choque, separado de qualquer decisão sobre cores; na derrota de uma parte do livro o jogador volta à entrada da parte, sem perder restaurações nem repetir recompensas; a recorrupção será um evento próprio, depois de uma restauração demonstrada. **Ainda proposta ou em aberto:** loja no Átrio, divisão do livro em partes e das nove salas, páginas especiais, cores das páginas e roteiro. Só a Etapa 0 (documentação) foi aprovada.
-- **Cartão em execução:** nenhum. T-001 a T-048 estão concluídos; o combo em três animações e as próximas etapas esperam aprovação do dono do projeto.
+- **Cartão em execução:** nenhum. T-001 a T-049 estão concluídos; o combo em três animações e as próximas etapas esperam aprovação do dono do projeto.
 - **Etapa 4 (T-028 a T-035 concluídos):** [T-028](tarefas/T-028.md) experiência e nível; [T-029](tarefas/T-029.md) Curupira; [T-030](tarefas/T-030.md) Tinta e poça; [T-031](tarefas/T-031.md) coleção por carta e melhoria; [T-032](tarefas/T-032.md) DP, caixas e baús; [T-033](tarefas/T-033.md) loja; [T-034](tarefas/T-034.md) Capítulo 1 completo; [T-035](tarefas/T-035.md) inimigos andando no mapa.
 - **Próximo passo do dono do projeto:** jogar o Capítulo 1 do menu até o fim e responder às perguntas do [roteiro](docs/playtest-etapa4.md): ritmo, dificuldade (Curupira com 300 de vida), economia de Tinta e DP, e se as cartas de porta bastam para subir de nível. Também reescrever os textos provisórios.
 - **Decisão pendente:** nenhuma de design; as faixas de combo ficam como estão (ver Decisões recentes).
@@ -78,4 +79,4 @@ Jogo de cartas em tempo real para PC (Godot 4, GDScript), no estilo de Kingdom H
 
 ## Divergências entre as fontes
 - Nenhuma divergência relevante entre as fontes no momento da consulta.
-- Os resultados de testes (31, 32, 34, 43, 48, 53, 55, 61, 65, 71, 76, 81, 82, 85, 89, 90, 93, 98, 103, 107, 108, 111, 115, 123, 131, 135, 138, 139, 141, 143, 146, 150, 154, 156, 163, 168, 173) vêm do registro de cada cartão; nenhum foi rodado de novo para este documento.
+- Os resultados de testes (31, 32, 34, 43, 48, 53, 55, 61, 65, 71, 76, 81, 82, 85, 89, 90, 93, 98, 103, 107, 108, 111, 115, 123, 131, 135, 138, 139, 141, 143, 146, 150, 154, 156, 163, 168, 173, 186) vêm do registro de cada cartão; nenhum foi rodado de novo para este documento.
