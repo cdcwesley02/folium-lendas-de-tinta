@@ -1,6 +1,6 @@
 # Folium: Lendas de Tinta — status
 
-**Data:** 2026-12-05 · **Branch:** `main` · **Base:** `e6f1b0e` (T-044) mais o T-045, commitado em seguida; o hash final é o commit `T-045` em `main`.
+**Data:** 2026-12-05 (revisado após a Etapa 0 da nova direção) · **Branch:** `main` · **Base:** `e6f1b0e` (T-044) mais o T-045, commitado em seguida; o hash final é o commit `T-045` em `main`.
 **Legenda:** *publicado* = no GitHub · *local* = só nesta máquina (este arquivo, até o commit) · *planejado* = só em cartão, sem código.
 
 ## 1. Visão do jogo
@@ -44,6 +44,7 @@ Jogo de cartas em tempo real para PC (Godot 4, GDScript), no estilo de Kingdom H
 
 ## 3. Em andamento e próximo passo
 - **Etapa atual:** 4 (Capítulo 1 completo, com mapa fixo e a pena) **implementada e verificada tecnicamente pelo Revisor com combate simulado**: menu, rota com salas de batalha, tesouro, descanso e loja, XP e nível, Tinta e poça, DP, caixas e baús, Curupira e três textos de história provisórios. Falta o playtest do dono do projeto sobre sensação de jogo, dificuldade e economia. Roteiros (com mapa e pena): [docs/playtest-etapa4.md](docs/playtest-etapa4.md) e [docs/playtests-pendentes.md](docs/playtests-pendentes.md).
+- **Direção do protótipo (decidida pelo dono do projeto, 2026-12-05; nada implementado ainda):** próximo rumo é um "Átrio" de uma sala com um Pedestal que leva ao livro do Curupira (as nove salas atuais) e volta ao Átrio; o combo de três páginas passa a ser mostrado como três golpes, sem mudar dano nem choque, separado de qualquer decisão sobre cores; na derrota de uma parte do livro o jogador volta à entrada da parte, sem perder restaurações nem repetir recompensas; a recorrupção será um evento próprio, depois de uma restauração demonstrada. **Ainda proposta ou em aberto:** loja no Átrio, divisão do livro em partes e das nove salas, páginas especiais, cores das páginas e roteiro. Só a Etapa 0 (documentação) foi aprovada.
 - **Cartão em execução:** nenhum. T-001 a T-045 estão concluídos; os próximos (T-046 a T-054) esperam decisões do dono do projeto.
 - **Etapa 4 (T-028 a T-035 concluídos):** [T-028](tarefas/T-028.md) experiência e nível; [T-029](tarefas/T-029.md) Curupira; [T-030](tarefas/T-030.md) Tinta e poça; [T-031](tarefas/T-031.md) coleção por carta e melhoria; [T-032](tarefas/T-032.md) DP, caixas e baús; [T-033](tarefas/T-033.md) loja; [T-034](tarefas/T-034.md) Capítulo 1 completo; [T-035](tarefas/T-035.md) inimigos andando no mapa.
 - **Próximo passo do dono do projeto:** jogar o Capítulo 1 do menu até o fim e responder às perguntas do [roteiro](docs/playtest-etapa4.md): ritmo, dificuldade (Curupira com 300 de vida), economia de Tinta e DP, e se as cartas de porta bastam para subir de nível. Também reescrever os textos provisórios.

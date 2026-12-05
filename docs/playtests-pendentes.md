@@ -60,3 +60,10 @@ Roteiro em [playtest-etapa4.md](playtest-etapa4.md): abertura, apresentacao de D
 - [ ] Confirmar a conclusao apos fechar e reabrir o jogo.
 - [ ] Conferir o mapa da rota no resumo (vitoria e derrota): roteiro em [playtest-mapa-rota.md](playtest-mapa-rota.md).
 - Notas:
+
+## Correções do playtest de 2026-12-05 (T-043 a T-045) — conferir jogando
+- [ ] Sair da loja, abrir o baú e usar o descanso não leva o personagem ao início da sala (T-043).
+- [ ] Ao voltar de Montar deck ou Caderno, o menu principal volta ao botão que abriu a tela; W, A, S, D navegam nos menus (T-043).
+- [ ] Menu de porta em grade: texto legível, estoque certo, WASD, J/Enter confirma, Esc/B cancela sem gastar (T-044).
+- [ ] Barra do Curupira fixa no topo, sem pular nem cobrir o texto do combo (T-045).
+- Notas:
