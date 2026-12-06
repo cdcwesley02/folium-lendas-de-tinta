@@ -1,6 +1,6 @@
 # Folium: Lendas de Tinta — status
 
-**Data:** 2026-12-05 (revisado após a Etapa 0 da nova direção) · **Branch:** `main` · **Base:** `1dce351` mais o T-050, commitado em seguida; o hash final é o commit `T-050` em `main`.
+**Data:** 2026-12-05 (revisado após a Etapa 0 da nova direção) · **Branch:** `main` · **Base:** `3233d30` mais o T-052, commitado em seguida; o hash final é o commit `T-052` em `main`.
 **Legenda:** *publicado* = no GitHub · *local* = só nesta máquina (este arquivo, até o commit) · *planejado* = só em cartão, sem código.
 
 ## 1. Visão do jogo
@@ -43,9 +43,10 @@ Jogo de cartas em tempo real para PC (Godot 4, GDScript), no estilo de Kingdom H
 - **J e A confirmam nos menus (T-048):** o botão de ataque (J no teclado, A no controle) confirma a opção em foco no menu principal, Montar deck, Caderno de combos, resumo, subida de nível e loja; Enter e Espaço continuam. Uma guarda compartilhada impede que o mesmo toque confirme duas vezes, reabra um painel ou vire ataque na cena seguinte; soltar e apertar de novo funciona. Regras de jogo não mudaram.
 - **Save e checkpoint (T-049):** Esc fora do combate abre a pausa com Continuar e Salvar e sair; Salvar e sair grava a tentativa (bloco `book_run` no perfil) e vai ao menu, e o botão Continuar retoma na mesma sala. Na derrota, Tentar de novo volta ao checkpoint da entrada da parte atual (XP, nível, melhorias, Tinta e mão voltam; salas limpas, baús abertos e recompensas únicas ficam; carta de baú não se perde nem duplica; poça de Tinta com um só débito). Começar do zero com save pede confirmação e só apaga a tentativa. Partes provisórias (Origem 1–2, Memória 3 e 6, Caminho 4 e 7, Destino 5, 8 e 9), sem travas de porta nem Pedestal de progressão. Save antigo carrega normalmente.
 - **Acesso às partes e travas nas portas (T-050, fatia B1):** Origem é o começo; Memória e Caminho abrem com a Origem restaurada, em qualquer ordem; Destino só abre com as duas restauradas. Vale para as quatro passagens 3→5, 4→5, 6→8 e 7→8, no domínio e na interface. Porta bloqueada mostra o que falta antes de abrir a grade, gastar carta, revelar sala ou mover o jogador. Retorno por salas visitadas nunca bloqueia; porta bloqueada não conta como saída útil (carta de emergência só sem caminho útil). Save do T-049 já em Destino segue jogável só nessa tentativa (`legacy_open_parts`); livro novo, menu e `chapter1_done` não herdam. Restaurar = limpar todas as salas da parte (provisório). Pedestal com quatro partes e Voltar ao Átrio (B2) ainda não existem.
-- **Último cartão concluído:** [T-050](tarefas/T-050.md). Cartões T-001 a T-050 estão `concluido`.
+- **Combo em três golpes visuais (T-052):** o combo do jogador passa a mostrar três golpes seguidos da pena, na ordem das cartas, só depois de as cartas chegarem à fila central. Cada golpe dura `card_linger_seconds / 3`. O dano total continua aplicado uma vez, na chegada; choque e balanceamento não mudaram. K cedo não corta nem agenda; alvo que cai, J, atordoamento e fim da luta cancelam a sequência sem golpe sobrando. Combo do inimigo mantém um golpe. Visual provisório (sem pose por cor). T-051 (B2 do Pedestal) segue em rascunho.
+- **Último cartão concluído:** [T-052](tarefas/T-052.md). Cartões T-001 a T-050 e T-052 estão `concluido`; T-051 é rascunho.
 - **Abrir:** abrir `game/project.godot` no Godot 4.x e apertar F5 (abre o menu inicial). Teclado: WASD move, J ataca/recarrega, U/O giram, K guarda e, com 3 guardadas, joga o combo. Controle: A, LB/RB, B.
-- **Testes:** comando em [docs/arquitetura.md](docs/arquitetura.md). **Não rodados agora:** o resultado vem do registro do cartão T-050 (193 testes passando, conferido pelo Revisor).
+- **Testes:** comando em [docs/arquitetura.md](docs/arquitetura.md). **Não rodados agora:** o resultado vem do registro do cartão T-052 (197 testes passando, conferido pelo Revisor).
 
 ## 3. Em andamento e próximo passo
 - **Etapa atual:** 4 (Capítulo 1 completo, com mapa fixo e a pena) **implementada e verificada tecnicamente pelo Revisor com combate simulado**: menu, rota com salas de batalha, tesouro, descanso e loja, XP e nível, Tinta e poça, DP, caixas e baús, Curupira e três textos de história provisórios. Falta o playtest do dono do projeto sobre sensação de jogo, dificuldade e economia. Roteiros (com mapa e pena): [docs/playtest-etapa4.md](docs/playtest-etapa4.md) e [docs/playtests-pendentes.md](docs/playtests-pendentes.md).
@@ -80,4 +81,4 @@ Jogo de cartas em tempo real para PC (Godot 4, GDScript), no estilo de Kingdom H
 
 ## Divergências entre as fontes
 - Nenhuma divergência relevante entre as fontes no momento da consulta.
-- Os resultados de testes (31, 32, 34, 43, 48, 53, 55, 61, 65, 71, 76, 81, 82, 85, 89, 90, 93, 98, 103, 107, 108, 111, 115, 123, 131, 135, 138, 139, 141, 143, 146, 150, 154, 156, 163, 168, 173, 186, 193) vêm do registro de cada cartão; nenhum foi rodado de novo para este documento.
+- Os resultados de testes (31, 32, 34, 43, 48, 53, 55, 61, 65, 71, 76, 81, 82, 85, 89, 90, 93, 98, 103, 107, 108, 111, 115, 123, 131, 135, 138, 139, 141, 143, 146, 150, 154, 156, 163, 168, 173, 186, 193, 197) vêm do registro de cada cartão; nenhum foi rodado de novo para este documento.

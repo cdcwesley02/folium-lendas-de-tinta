@@ -96,3 +96,9 @@ Roteiro em [playtest-etapa4.md](playtest-etapa4.md): abertura, apresentacao de D
 - [ ] Retorno pelas salas visitadas nunca bloqueia; mão vazia numa sala de Loja sempre tem caminho.
 - [ ] Save do T-049 em Destino segue jogável; livro novo não herda.
 - Notas:
+
+## Combo em três golpes (T-052) — roteiro em [playtest-combo-tres-golpes.md](playtest-combo-tres-golpes.md)
+- [ ] As três cartas chegam à fila e só então a pena faz três golpes, na ordem das cartas guardadas; trocar a ordem troca os golpes.
+- [ ] K cedo não corta o combo nem agenda; um novo K depois do fim lança o próximo; o dano total é o mesmo de antes.
+- [ ] Matar com o combo, atordoamento e J no meio não deixam golpe sobrando nem travam a fila.
+- Notas:

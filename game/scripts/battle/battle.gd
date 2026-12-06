@@ -6,6 +6,7 @@ const CardScript = preload("res://scripts/rules/card.gd")
 const CardLingerScript = preload("res://scripts/rules/card_linger.gd")
 const ComboScript = preload("res://scripts/rules/combo.gd")
 const ComboExecutionScript = preload("res://scripts/rules/combo_execution.gd")
+const ComboStrikeSequenceScript = preload("res://scripts/rules/combo_strike_sequence.gd")
 const FighterScript = preload("res://scripts/rules/battle_fighter.gd")
 const DeckScript = preload("res://scripts/rules/deck.gd")
 const ProfileScript = preload("res://scripts/rules/profile.gd")
@@ -89,6 +90,13 @@ var _player_linger: CardLingerScript
 var _enemy_linger: CardLingerScript
 var _player_linger_combo: ComboScript.Result
 var _enemy_linger_combo: ComboScript.Result
+var _player_combo_sequence: ComboStrikeSequenceScript
+var _player_combo_sequence_cards: Array[CardScript] = []
+var _player_combo_sequence_result: ComboScript.Result
+var _player_combo_sequence_hit: bool = false
+var _player_combo_sequence_target: CanvasItem
+var _player_combo_sequence_target_color: Color
+var _player_combo_sequence_duration: float = 0.0
 var _card_seconds: float
 var _card_linger_seconds: float
 var _combo_seconds: float
@@ -156,6 +164,9 @@ func _ready() -> void:
 	_enemy_state.struck.connect(_start_card_linger.bind(_enemy_linger, false))
 	_card_seconds = float(balance.get_value("timing.card_seconds"))
 	_card_linger_seconds = float(balance.get_value("timing.card_linger_seconds"))
+	_player_combo_sequence = ComboStrikeSequenceScript.new()
+	_player_combo_sequence_duration = _card_linger_seconds / float(ComboScript.CARD_COUNT)
+	_player_combo_sequence.configure(_player_combo_sequence_duration)
 	_combo_seconds = float(balance.get_value("timing.combo_seconds"))
 	_stun_seconds = float(balance.get_value("timing.stun_seconds"))
 	_damage_multiplier = float(balance.get_value("damage.single_multiplier"))
@@ -207,7 +218,9 @@ func _ready() -> void:
 func _physics_process(delta: float) -> void:
 	_player_linger.tick(delta)
 	_enemy_linger.tick(delta)
+	_advance_player_combo_sequence(delta)
 	if _result.visible:
+		_cancel_player_combo_sequence()
 		if _victory_animation_active or is_instance_valid(_level_up_panel):
 			return
 		if _awaiting_attack_release:
@@ -229,6 +242,7 @@ func _physics_process(delta: float) -> void:
 	_player_state.advance(delta, _enemy_state, in_reach, _damage_multiplier)
 	_enemy_state.advance(delta, _player_state, in_reach, _damage_multiplier)
 	if _enemy_state.hp == 0.0 or _player_state.hp == 0.0:
+		_cancel_player_combo_sequence()
 		var victory: bool = _enemy_state.hp == 0.0
 		_hud.clear_combo_names()
 		if not victory and return_scene_path == EXPLORE_SCENE:
@@ -252,7 +266,12 @@ func _physics_process(delta: float) -> void:
 	_play_cards(_enemy_state, _player_state, enemy_cards)
 	if _player_state.is_stunned():
 		_player.cancel_reload()
+		_cancel_player_combo_sequence()
 	_update_view()
+
+
+func _exit_tree() -> void:
+	_cancel_player_combo_sequence()
 
 
 func _process(_delta: float) -> void:
@@ -263,6 +282,8 @@ func _play_cards(attacker: FighterScript, target: FighterScript, cards: Array[Ca
 	var attacker_cards_before: Array[CardScript] = attacker.airborne_cards.duplicate()
 	var target_cards_before: Array[CardScript] = target.airborne_cards.duplicate()
 	if cards.size() == 1 and cards[0] != null and attacker.can_play():
+		if attacker == _player_state:
+			_cancel_player_combo_sequence()
 		_cancel_linger_for(attacker)
 		attacker.play(cards[0], target, _card_seconds, _stun_seconds)
 		_clear_cancelled_combo_names(attacker, target, cards, attacker_cards_before, target_cards_before)
@@ -285,11 +306,10 @@ func _play_cards(attacker: FighterScript, target: FighterScript, cards: Array[Ca
 func _player_combo_is_active() -> bool:
 	if _player_state == null or _player_linger == null:
 		return false
-	var strike_active: bool = is_instance_valid(_player_combo_strike) and _player_combo_strike.is_running()
 	return ComboExecutionScript.is_active(
 		_player_state.airborne_combo != null,
 		_player_linger_combo != null and _player_linger.is_active(),
-		strike_active,
+		_player_combo_sequence != null and _player_combo_sequence.is_running(),
 		not _result.visible
 	)
 
@@ -413,25 +433,20 @@ func _animate_strike(
 	_cards: Array[CardScript], hit: bool, _damage_type: int, attacker: Node2D, target: Node2D,
 	attacker_body: CanvasItem, target_body: CanvasItem, target_color: Color
 ) -> void:
+	if attacker == _player and _cards.size() == ComboScript.CARD_COUNT:
+		_start_player_combo_sequence(_cards, hit, target_body, target_color)
+		return
 	var direction: Vector2 = attacker.position.direction_to(target.position)
 	if direction == Vector2.ZERO:
 		direction = Vector2.RIGHT if attacker == _player else Vector2.LEFT
 	if attacker == _player and is_instance_valid(_pen_visual):
-		if _cards.size() == 1:
-			_pen_visual.strike(direction)
-		elif _cards.size() == ComboScript.CARD_COUNT:
-			var combo: ComboScript.Result = ComboScript.evaluate(
-				_cards, _combo_bands, _combo_multiplier, _triple_bonus, _vacuum_damage
-			)
-			_pen_visual.combo_strike(direction, combo.name, combo.is_triple)
+		_pen_visual.strike(direction)
 
 	var previous_strike: Tween = _strike_tweens.get(attacker_body)
 	if previous_strike != null:
 		previous_strike.kill()
 	var strike: Tween = create_tween()
 	_strike_tweens[attacker_body] = strike
-	if attacker == _player and _cards.size() == ComboScript.CARD_COUNT:
-		_player_combo_strike = strike
 	strike.tween_property(attacker_body, "offset", direction * STRIKE_DISTANCE, STRIKE_SECONDS * 0.5)
 	strike.tween_property(attacker_body, "offset", Vector2.ZERO, STRIKE_SECONDS * 0.5)
 
@@ -444,6 +459,108 @@ func _animate_strike(
 		_flash_tweens[target_body] = flash
 		flash.tween_interval(HIT_FLASH_SECONDS)
 		flash.tween_callback(target_body.set.bind("color", target_color))
+
+
+func _start_player_combo_sequence(cards: Array[CardScript], hit: bool, target_body: CanvasItem, target_color: Color) -> void:
+	if _player_combo_sequence == null:
+		_player_combo_sequence = ComboStrikeSequenceScript.new()
+		_player_combo_sequence_duration = _card_linger_seconds / float(ComboScript.CARD_COUNT)
+		_player_combo_sequence.configure(_player_combo_sequence_duration)
+	if not _player_combo_sequence.start(cards):
+		return
+	_player_combo_sequence_cards = cards.duplicate()
+	_player_combo_sequence_result = ComboScript.evaluate(
+		cards, _combo_bands, _combo_multiplier, _triple_bonus, _vacuum_damage
+	)
+	_player_combo_sequence_hit = hit
+	_player_combo_sequence_target = target_body
+	_player_combo_sequence_target_color = target_color
+	_handle_player_combo_sequence_events(_player_combo_sequence.advance(0.0))
+
+
+func _advance_player_combo_sequence(delta: float) -> void:
+	if _player_combo_sequence == null or not _player_combo_sequence.is_running():
+		return
+	_handle_player_combo_sequence_events(_player_combo_sequence.advance(delta))
+
+
+func _handle_player_combo_sequence_events(events: Array[Dictionary]) -> void:
+	for event: Dictionary in events:
+		if str(event.get("type", "")) == "strike_started":
+			_start_player_combo_visual(int(event["index"]))
+		elif str(event.get("type", "")) == "finished":
+			_finish_player_combo_sequence()
+
+
+func _start_player_combo_visual(index: int) -> void:
+	if index < 0 or index >= _player_combo_sequence_cards.size() or not is_instance_valid(_player_actor_node) or not is_instance_valid(_enemy_actor_node):
+		return
+	var direction: Vector2 = _player_actor_node.position.direction_to(_enemy_actor_node.position)
+	if direction == Vector2.ZERO:
+		direction = Vector2.RIGHT
+	if is_instance_valid(_pen_visual):
+		_pen_visual.combo_strike_step(
+			direction, _player_combo_sequence_result.name, _player_combo_sequence_result.is_triple,
+			index, _player_combo_sequence_duration
+		)
+	if is_instance_valid(_player_shape):
+		var previous_strike: Tween = _strike_tweens.get(_player_shape)
+		if previous_strike != null:
+			previous_strike.kill()
+		var strike: Tween = create_tween()
+		_strike_tweens[_player_shape] = strike
+		var varied_direction: Vector2 = direction.rotated(float(index - 1) * 0.12)
+		strike.tween_property(_player_shape, "offset", varied_direction * STRIKE_DISTANCE, _player_combo_sequence_duration * 0.5)
+		strike.tween_property(_player_shape, "offset", Vector2.ZERO, _player_combo_sequence_duration * 0.5)
+	if _player_combo_sequence_hit and is_instance_valid(_player_combo_sequence_target):
+		var previous_flash: Tween = _flash_tweens.get(_player_combo_sequence_target)
+		if previous_flash != null:
+			previous_flash.kill()
+		_player_combo_sequence_target.set("color", HIT_FLASH_COLOR)
+		var flash: Tween = create_tween()
+		_flash_tweens[_player_combo_sequence_target] = flash
+		flash.tween_interval(HIT_FLASH_SECONDS)
+		flash.tween_callback(_player_combo_sequence_target.set.bind("color", _player_combo_sequence_target_color))
+
+
+func _finish_player_combo_sequence() -> void:
+	if is_instance_valid(_player_shape):
+		_player_shape.offset = Vector2.ZERO
+	if is_instance_valid(_pen_visual):
+		_pen_visual.finish_combo_sequence()
+	_clear_player_combo_sequence_state()
+
+
+func _cancel_player_combo_sequence() -> void:
+	if _player_combo_sequence == null or (_player_combo_sequence_cards.is_empty() and not _player_combo_sequence.is_running()):
+		return
+	_player_combo_sequence.cancel()
+	if is_instance_valid(_player_linger):
+		_player_linger.cancel()
+	_player_linger_combo = null
+	var strike: Tween = _strike_tweens.get(_player_shape)
+	if strike != null:
+		strike.kill()
+		_strike_tweens.erase(_player_shape)
+	if is_instance_valid(_player_shape):
+		_player_shape.offset = Vector2.ZERO
+	if is_instance_valid(_pen_visual):
+		_pen_visual.cancel_strike()
+	if is_instance_valid(_player_combo_sequence_target):
+		var flash: Tween = _flash_tweens.get(_player_combo_sequence_target)
+		if flash != null:
+			flash.kill()
+			_flash_tweens.erase(_player_combo_sequence_target)
+		_player_combo_sequence_target.set("color", _player_combo_sequence_target_color)
+	_clear_player_combo_sequence_state()
+
+
+func _clear_player_combo_sequence_state() -> void:
+	_player_combo_sequence_cards.clear()
+	_player_combo_sequence_result = null
+	_player_combo_sequence_hit = false
+	_player_combo_sequence_target = null
+	_player_combo_sequence_target_color = Color.WHITE
 
 
 func _on_player_card_broken(cards: Array[CardScript], progress: float) -> void:

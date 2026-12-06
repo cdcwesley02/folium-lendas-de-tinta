@@ -57,6 +57,39 @@ func test_pen_visual_reads_balance_and_cleans_configured_splashes() -> void:
 	visual.free()
 
 
+func test_combo_steps_vary_direction_and_cancel_resets_pen_and_ink() -> void:
+	var visual: PenVisualScript = PenVisualScript.new()
+	_runner.root.add_child(visual)
+	visual.configure(BalanceScript.new(), 0.25)
+	visual.set_pose(Vector2(200.0, 180.0), Vector2.RIGHT)
+	visual.combo_strike_step(Vector2.RIGHT, "Folium", false, 0, 0.2)
+	var first_rotation: float = visual.get_node("Quill").rotation
+	var first_position: Vector2 = visual.get_node("Quill").position
+	_runner.assert_true(is_equal_approx(first_rotation, -0.12), "Golpe zero inclina um pouco para cima")
+	visual.set_pose(Vector2(200.0, 180.0), Vector2.RIGHT)
+	_runner.assert_true(is_equal_approx(visual.get_node("Quill").position.y, first_position.y), "Atualizar pose conserva deslocamento do golpe atual")
+	visual.combo_strike_step(Vector2.RIGHT, "Folium", false, 2, 0.2)
+	_runner.assert_true(visual.get_node("Quill").rotation > first_rotation, "Golpe dois aponta para um ângulo diferente")
+	_runner.assert_true(visual.get_node("Quill").position.y > first_position.y, "Golpe dois se desloca abaixo do primeiro")
+	_runner.assert_eq(visual.shake_seconds, 0.25, "Duração padrão segue intacta para os outros golpes")
+	visual.combo_strike_step(Vector2.RIGHT, "Folium", false, 1, 0.3)
+	visual.advance_effects(0.25)
+	_runner.assert_true(visual._shake_active, "Golpe configurado para 0,30 s continua ativo aos 0,25 s")
+	visual.advance_effects(0.05)
+	_runner.assert_true(not visual._shake_active, "Golpe configurado termina aos 0,30 s")
+	visual.combo_strike_step(Vector2.RIGHT, "Folium", false, 2, 0.2)
+	_runner.assert_true(visual.splash_node_count() > 0, "Último golpe deixa respingos durante a animação")
+	visual.finish_combo_sequence()
+	_runner.assert_eq(visual.splash_node_count(), 0, "Término da sequência limpa todos os respingos")
+	visual.cancel_strike()
+	_runner.assert_true(not visual._shake_active, "Cancelamento interrompe a animação da pena")
+	_runner.assert_eq(visual.splash_node_count(), 0, "Cancelamento remove respingos")
+	_runner.assert_true(is_equal_approx(visual.get_node("Quill").rotation, 0.0), "Cancelamento restaura a rotação")
+	_runner.assert_true(is_equal_approx(visual.get_node("Quill").position.y, 180.0), "Cancelamento restaura a posição")
+	_runner.root.remove_child(visual)
+	visual.free()
+
+
 func test_combo_name_reveal_uses_the_combo_band_name_and_clears() -> void:
 	var balance: BalanceScript = BalanceScript.new()
 	var cases: Array[Array] = [

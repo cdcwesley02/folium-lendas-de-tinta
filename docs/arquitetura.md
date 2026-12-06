@@ -44,7 +44,8 @@ game/
 - `scripts/atrio/atrio.gd` apresenta o Átrio mínimo e o painel de entrada no Livro do Curupira; `scripts/rules/book_entry.gd` mantém apenas a origem temporária da entrada.
 - `scenes/atrio/atrio.tscn` é a sala de teste entre o menu principal e o fluxo atual de diálogo e exploração.
 
-- `scripts/rules/combo_execution.gd` deriva se um combo do jogador ainda ocupa a fila a partir do voo, permanência e animação do golpe.
+- `scripts/rules/combo_execution.gd` deriva se um combo do jogador ainda ocupa a fila a partir do voo, permanência e sequência visual.
+- `scripts/rules/combo_strike_sequence.gd` agenda três golpes visuais do combo do jogador na ordem das cartas; o dano continua aplicado uma vez na chegada.
 - `scripts/rules/attack_guard.gd` autoload coordena a confirmação de J/A pela interface e bloqueia a leitura do mesmo toque no jogo até a soltura.
 - `scripts/rules/part_map.gd`, `book_progress.gd` e `run_checkpoint.gd` calculam partes provisórias, acesso por requisitos e rollback por entrada.
 - `scripts/rules/run_save.gd` valida o bloco `book_run`; `legacy_open_parts` preserva acesso de saves legados a partes já visitadas.

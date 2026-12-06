@@ -28,6 +28,10 @@ var _splash_velocities: Array[Vector2] = []
 var _pen: Polygon2D
 var _triple_ink: bool = false
 var _finis_spin: bool = false
+var _base_direction: Vector2 = Vector2.RIGHT
+var _step_rotation_offset: float = 0.0
+var _step_position_offset: Vector2 = Vector2.ZERO
+var _shake_duration: float = 0.25
 
 
 func _init() -> void:
@@ -60,27 +64,33 @@ func configure(balance: RefCounted, strike_seconds: float) -> void:
 	finis_splash_spread = float(balance.get_value("pen.finis_splash_spread"))
 	splash_seconds = float(balance.get_value("pen.splash_seconds"))
 	shake_seconds = maxf(strike_seconds, 0.001)
+	_shake_duration = shake_seconds
 	_pen.color = pen_color
 
 
 func point_toward(direction: Vector2) -> void:
 	if direction.length_squared() <= 0.0:
 		return
-	_base_rotation = direction.angle()
+	_base_direction = direction
+	_base_rotation = direction.angle() + _step_rotation_offset
 	if not _shake_active:
 		_pen.rotation = _base_rotation
 
 
 func set_pose(pen_position: Vector2, direction: Vector2) -> void:
-	_pen.position = pen_position
+	_pen.position = pen_position + _step_position_offset
 	point_toward(direction)
 
 
 func strike(direction: Vector2) -> void:
+	_step_rotation_offset = 0.0
+	_step_position_offset = Vector2.ZERO
 	_start_strike(direction, splash_count, splash_size, splash_speed, splash_side_speed, splash_spread, false, false)
 
 
 func combo_strike(direction: Vector2, combo_name: String, is_triple: bool) -> void:
+	_step_rotation_offset = 0.0
+	_step_position_offset = Vector2.ZERO
 	var is_finis: bool = combo_name == "Finis"
 	var count: int = finis_splash_count if is_finis else combo_splash_count
 	var size: float = finis_splash_size if is_finis else combo_splash_size
@@ -90,15 +100,52 @@ func combo_strike(direction: Vector2, combo_name: String, is_triple: bool) -> vo
 	_start_strike(direction, count, size, speed, side_speed, spread, is_finis, is_triple)
 
 
+func combo_strike_step(direction: Vector2, combo_name: String, is_triple: bool, index: int, duration: float) -> void:
+	_pen.position -= _step_position_offset
+	var step_offset: float = float(clampi(index, 0, 2) - 1)
+	_step_rotation_offset = step_offset * 0.12
+	_step_position_offset = Vector2(-direction.y, direction.x) * step_offset * 5.0
+	_pen.position += _step_position_offset
+	_pen.rotation = direction.angle() + _step_rotation_offset
+	var is_finis: bool = combo_name == "Finis"
+	var count: int = finis_splash_count if is_finis else combo_splash_count
+	var size: float = finis_splash_size if is_finis else combo_splash_size
+	var speed: float = finis_splash_speed if is_finis else combo_splash_speed
+	var side_speed: float = finis_splash_side_speed if is_finis else combo_splash_side_speed
+	var spread: float = finis_splash_spread if is_finis else combo_splash_spread
+	_start_strike(direction, count, size, speed, side_speed, spread, is_finis, is_triple, duration)
+
+
+func finish_combo_sequence() -> void:
+	_clear_splashes()
+	_pen.position -= _step_position_offset
+	_step_rotation_offset = 0.0
+	_step_position_offset = Vector2.ZERO
+	_shake_active = false
+	_finis_spin = false
+	_pen.rotation = _base_direction.angle()
+
+
+func cancel_strike() -> void:
+	_pen.position -= _step_position_offset
+	_step_rotation_offset = 0.0
+	_step_position_offset = Vector2.ZERO
+	_shake_active = false
+	_finis_spin = false
+	_pen.rotation = _base_direction.angle()
+	_clear_splashes()
+
+
 func _start_strike(
 	direction: Vector2, amount: int, size: float, speed: float, side_speed: float,
-	spread_distance: float, spin: bool, triple_ink: bool
+	spread_distance: float, spin: bool, triple_ink: bool, duration: float = -1.0
 ) -> void:
 	point_toward(direction)
 	_shake_active = true
 	_finis_spin = spin
 	_triple_ink = triple_ink
 	_shake_elapsed = 0.0
+	_shake_duration = maxf(duration, 0.001) if duration > 0.0 else shake_seconds
 	_clear_splashes()
 	_splash_elapsed = 0.0
 	var side: Vector2 = Vector2(-direction.y, direction.x)
@@ -134,11 +181,11 @@ func advance_effects(delta: float) -> void:
 					var glow: float = 0.3 + 0.3 * (0.5 + 0.5 * sin(progress * TAU * 2.0))
 					splash.color = ink_color.lerp(Color.WHITE, glow)
 	if _shake_active:
-		_shake_elapsed = minf(_shake_elapsed + maxf(delta, 0.0), shake_seconds)
-		var progress: float = _shake_elapsed / shake_seconds
+		_shake_elapsed = minf(_shake_elapsed + maxf(delta, 0.0), _shake_duration)
+		var progress: float = _shake_elapsed / _shake_duration
 		var spin_rotation: float = TAU * progress if _finis_spin else 0.0
 		_pen.rotation = _base_rotation + spin_rotation + sin(progress * TAU * 2.0) * 0.12 * (1.0 - progress)
-		if _shake_elapsed >= shake_seconds:
+		if _shake_elapsed >= _shake_duration:
 			_shake_active = false
 			_finis_spin = false
 			_pen.rotation = _base_rotation
